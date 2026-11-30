@@ -49,7 +49,7 @@ export async function handleWordsRegister(
           `최대 ${MAX_REGISTER_WORDS}건까지 등록할 수 있습니다`
         : "words[]는 hanzi/pinyin/meaning 필수 문자열과 NFC·trim 기준 배열 내 원문 중복 금지, " +
           "중국어 원문은 한자(U+4E00–U+9FFF) 포함 1~200 코드 포인트와 허용 문자, " +
-          "병음은 1~1,000 코드 포인트와 성조 부호 필수(숫자 금지), " +
+          "병음은 1~1,000 코드 포인트(숫자 성조 금지, 경성은 성조 부호 없이 허용), " +
           "원문·병음의 탭·개행·제어문자는 금지이며 " +
           `최대 ${MAX_REGISTER_WORDS}건까지 등록할 수 있습니다`;
     return Response.json({ error }, { status: 400 });

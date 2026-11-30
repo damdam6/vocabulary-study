@@ -463,7 +463,15 @@
           "meaning": "안녕"
         }
       ],
-      "accepted": false
+      "accepted": true,
+      "expectedWords": [
+        {
+          "hanzi": "你好",
+          "pinyin": "ni hao",
+          "meaning": "안녕"
+        }
+      ],
+      "note": "성조 부호 없는 병음(경성) 허용. 한자-병음 불일치는 UI 비차단 경고 대상."
     },
     {
       "id": "neutral-only",
@@ -475,7 +483,15 @@
           "meaning": "안녕"
         }
       ],
-      "accepted": false
+      "accepted": true,
+      "expectedWords": [
+        {
+          "hanzi": "你好",
+          "pinyin": "de",
+          "meaning": "안녕"
+        }
+      ],
+      "note": "성조 부호 없는 병음(경성) 허용. 한자-병음 불일치는 UI 비차단 경고 대상."
     },
     {
       "id": "empty-pinyin",
@@ -866,6 +882,25 @@
         }
       ],
       "accepted": false
+    },
+    {
+      "id": "neutral-particle",
+      "contentType": "zh",
+      "words": [
+        {
+          "hanzi": "啦",
+          "pinyin": "la",
+          "meaning": "~야, ~네"
+        }
+      ],
+      "accepted": true,
+      "expectedWords": [
+        {
+          "hanzi": "啦",
+          "pinyin": "la",
+          "meaning": "~야, ~네"
+        }
+      ]
     }
   ],
   "partitions": [

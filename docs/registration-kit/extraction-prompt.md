@@ -50,13 +50,13 @@ vocabulary sheet and must never pretend otherwise.
 - **pinyin**: supply the full sentence pronunciation with tone marks, never
   tone numbers (`jīngjì`, not `jing1ji4`). Use `ü` instead of keyboard `v`.
   Select polyphonic readings and contextual tones carefully. Normalize NFC,
-  trim edges, and stay within 1,000 Unicode code points. At least one tone
-  mark is required; neutral syllables may appear with toned syllables.
+  trim edges, and stay within 1,000 Unicode code points. Write neutral-tone
+  syllables without a mark (`啦` → `la`); a field may be entirely neutral.
   Spaces, apostrophes, and the punctuation list above are allowed; digits,
   tabs, newlines and controls are invalid. Spell out the reading of source
   numbers: `2本` → `liǎng běn`. Keep ASCII abbreviations such as `AI` when
-  appropriate (all ASCII letters are allowed); this does not permit an
-  entirely untoned pinyin field. If uncertain, flag the pronunciation for
+  appropriate (all ASCII letters are allowed). Never drop tone marks from
+  toned syllables. If uncertain, flag the pronunciation for
   human review rather than claiming it has been verified.
 - **meaning**: required Korean meaning of the complete word/phrase/sentence.
   Preserve relevant negation and numbers. Use a concise gloss for words and

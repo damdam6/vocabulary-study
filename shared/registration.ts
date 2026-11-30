@@ -12,7 +12,7 @@ export interface RegistrationWord {
 
 export interface RegistrationIssue {
   field: keyof RegistrationWord;
-  code: "invalid_type" | "required" | "invalid_character" | "too_long" | "missing_hanzi" | "missing_tone";
+  code: "invalid_type" | "required" | "invalid_character" | "too_long" | "missing_hanzi";
 }
 
 export type ZhRegistrationResult =
@@ -23,7 +23,6 @@ const HANZI = /[\u4e00-\u9fff]/u;
 const HANZI_CHARACTER = /^[\u4e00-\u9fffA-Za-z0-9Ａ-Ｚａ-ｚ０-９]$/u;
 const TONED_VOWELS = "āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ";
 const PINYIN_CHARACTERS = new Set(`abcdefghijklmnopqrstuvwxyzü${TONED_VOWELS}`);
-const TONE_MARK = new RegExp(`[${TONED_VOWELS}]`, "u");
 const SEPARATORS = new Set(` \u3000${REGISTRATION_PUNCTUATION}`);
 
 /** 신규 저장 값과 zh 중복 비교용 키. 기존 행/학습 기록의 원문 키를 대체하지 않는다. */
@@ -35,7 +34,8 @@ export function codePointLength(value: string): number {
   return Array.from(value).length;
 }
 
-/** 원본 문자 검사를 trim보다 먼저 수행하여 양끝의 탭·개행·불허 공백도 차단한다. */
+/** 경성(啦 la 등)은 성조 부호가 없으므로 성조 부호 존재는 요구하지 않는다. 숫자 성조는 문자 검사에서 차단된다.
+ * 원본 문자 검사를 trim보다 먼저 수행하여 양끝의 탭·개행·불허 공백도 차단한다. */
 export function validateZhRegistrationWord(raw: unknown): ZhRegistrationResult {
   const item = typeof raw === "object" && raw !== null ? raw as Record<string, unknown> : {};
   const word: RegistrationWord = { hanzi: "", pinyin: "", meaning: "" };
@@ -62,9 +62,6 @@ export function validateZhRegistrationWord(raw: unknown): ZhRegistrationResult {
     if (codePointLength(word[field]) > max) issues.push({ field, code: "too_long" });
     if (word[field] && field === "hanzi" && !HANZI.test(word.hanzi)) {
       issues.push({ field, code: "missing_hanzi" });
-    }
-    if (word[field] && field === "pinyin" && !TONE_MARK.test(word.pinyin.toLowerCase())) {
-      issues.push({ field, code: "missing_tone" });
     }
   }
   return issues.length ? { ok: false, issues } : { ok: true, word };

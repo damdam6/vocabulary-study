@@ -101,8 +101,6 @@ def check_word_zh(i, word, seen_hanzi, errors):
     hanzi, pinyin = normalized["hanzi"], normalized["pinyin"]
     if hanzi and not any(is_hanzi(ch) for ch in hanzi):
         err("hanzi must contain at least one CJK character")
-    if pinyin and not any(ch in TONED_VOWELS for ch in pinyin.lower()):
-        err("pinyin must contain at least one tone mark")
     if hanzi in seen_hanzi:
         err("duplicate hanzi within this batch (first at words[%d])" % seen_hanzi[hanzi])
     else:

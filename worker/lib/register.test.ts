@@ -99,8 +99,10 @@ describe("parseRegisterWords", () => {
     expect(parseRegisterWords([{ hanzi: "经济", pinyin: "jing1ji4", meaning: "경제" }])).toBeNull();
   });
 
-  it("병음에 성조 부호가 전혀 없으면 null", () => {
-    expect(parseRegisterWords([{ hanzi: "经济", pinyin: "jingji", meaning: "경제" }])).toBeNull();
+  it("성조 부호가 없는 병음(경성)도 허용한다", () => {
+    expect(parseRegisterWords([{ hanzi: "啦", pinyin: "la", meaning: "~야, ~네" }])).toEqual([
+      { hanzi: "啦", pinyin: "la", meaning: "~야, ~네" },
+    ]);
   });
 
   it("병음에 허용되지 않는 문자가 섞이면 null", () => {
@@ -162,10 +164,10 @@ describe("parseRegisterWords — generic (등록 일반화 플랜 §3.2)", () =>
     expect(parseRegisterWords(make(MAX_REGISTER_WORDS + 1), "generic")).toBeNull();
   });
 
-  it("generic 완화가 zh에 새지 않는다 — 명시적 'zh'는 자유 텍스트·빈 병음·무성조를 여전히 거부한다", () => {
+  it("generic 완화가 zh에 새지 않는다 — 명시적 'zh'는 자유 텍스트·빈 병음·숫자 성조를 여전히 거부한다", () => {
     expect(parseRegisterWords([{ hanzi: "take off", pinyin: "tā", meaning: "뜻" }], "zh")).toBeNull();
     expect(parseRegisterWords([{ hanzi: "经济", pinyin: "", meaning: "경제" }], "zh")).toBeNull();
-    expect(parseRegisterWords([{ hanzi: "经济", pinyin: "jingji", meaning: "경제" }], "zh")).toBeNull();
+    expect(parseRegisterWords([{ hanzi: "经济", pinyin: "jing1ji4", meaning: "경제" }], "zh")).toBeNull();
   });
 });
 

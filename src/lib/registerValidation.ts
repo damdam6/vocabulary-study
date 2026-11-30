@@ -179,7 +179,6 @@ function formatIssue({ field, code }: RegistrationIssue): string {
     case "invalid_character": return `${label}에 허용되지 않는 문자가 있습니다 (탭·개행·제어문자 포함)`;
     case "too_long": return `${label}은 ${field === "hanzi" ? "200" : "1,000"}자를 넘을 수 없습니다`;
     case "missing_hanzi": return "중국어 원문에는 한자가 최소 1자 필요합니다";
-    case "missing_tone": return "병음에는 성조 부호가 최소 1개 필요합니다";
   }
 }
 

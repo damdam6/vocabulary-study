@@ -298,7 +298,7 @@ describe("parseRegistrationInput / classifyRegistrationRows 분리", () => {
       [
         { hanzi: "经济", pinyin: "jīngjì", meaning: "경제" },
         { hanzi: "文化", pinyin: "wénhuà", meaning: "문화" },
-        { hanzi: "社会", pinyin: "wrong", meaning: "사회" },
+        { hanzi: "社会", pinyin: "she4hui4", meaning: "사회" },
       ],
       new Set(["文化"]),
     );

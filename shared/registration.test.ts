@@ -58,7 +58,7 @@ describe("zh 공통 등록 형식", () => {
   it.each([
     ["hanzi", "", "required"], ["hanzi", "Hello!", "missing_hanzi"],
     ["hanzi", "你".repeat(201), "too_long"], ["pinyin", "ā".repeat(1001), "too_long"],
-    ["pinyin", "ni hao", "missing_tone"], ["pinyin", "nǐ3", "invalid_character"],
+    ["pinyin", "nǐ3", "invalid_character"],
     ["meaning", null, "invalid_type"],
   ])("필드별 오류 %s / %s", (field, value, code) => {
     const result = validateZhRegistrationWord({ ...word, [field as string]: value });

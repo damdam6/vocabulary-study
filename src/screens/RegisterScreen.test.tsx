@@ -311,11 +311,11 @@ describe("RegisterScreen 탭 선택 단계", () => {
   });
 });
 describe("RegisterScreen 오류 행 직접 수정 (#127)", () => {
-  // 병음에 성조가 없어 blocked가 되는 행 + 정상 행 하나.
+  // 병음이 숫자 성조라 blocked가 되는 행 + 정상 행 하나.
   const MIXED_BATCH = JSON.stringify({
     version: 1,
     words: [
-      { hanzi: "经济", pinyin: "wrong", meaning: "경제" },
+      { hanzi: "经济", pinyin: "jing1ji4", meaning: "경제" },
       { hanzi: "社会", pinyin: "shèhuì", meaning: "사회" },
     ],
   });
@@ -357,7 +357,7 @@ describe("RegisterScreen 오류 행 직접 수정 (#127)", () => {
     fire(() => fixButton()!.click());
     // 모달에는 blocked 행만 — 행 하나 × 세 입력.
     expect(modalInputs()).toHaveLength(3);
-    expect(modal()?.textContent).toContain("병음에는 성조 부호가 최소 1개 필요합니다");
+    expect(modal()?.textContent).toContain("병음에 허용되지 않는 문자가 있습니다");
 
     fire(() => setNativeValue(modalInputs()[1], "jīngjì"));
     fire(() => modalSave().click());
@@ -501,7 +501,7 @@ describe("RegisterScreen 오류 행 직접 수정 (#127)", () => {
   });
 
   it("전 행이 blocked라 막혀 있던 제출이 수정으로 valid가 생기면 활성화된다", async () => {
-    const allBlocked = JSON.stringify({ version: 1, words: [{ hanzi: "经济", pinyin: "wrong", meaning: "경제" }] });
+    const allBlocked = JSON.stringify({ version: 1, words: [{ hanzi: "经济", pinyin: "jing1ji4", meaning: "경제" }] });
     const { submitButton, fixButton, modalInputs, modalSave } = await confirmed(allBlocked);
 
     expect(submitButton()!.disabled).toBe(true);
@@ -518,9 +518,9 @@ describe("RegisterScreen 오류 행 직접 수정 (#127)", () => {
     const batch = JSON.stringify({
       version: 1,
       words: [
-        { hanzi: "经济", pinyin: "wrong", meaning: "경제" },
+        { hanzi: "经济", pinyin: "jing1ji4", meaning: "경제" },
         { hanzi: "社会", pinyin: "shèhuì", meaning: "사회" },
-        { hanzi: "文化", pinyin: "nope", meaning: "문화" },
+        { hanzi: "文化", pinyin: "wen2hua4", meaning: "문화" },
       ],
     });
     const { fixButton, modalInputs, modalSave, submitButton } = await confirmed(batch);
