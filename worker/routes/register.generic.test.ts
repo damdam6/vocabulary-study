@@ -234,7 +234,7 @@ describe("POST /api/words/register — generic 프로필", () => {
     expect(res.status).toBe(400);
   });
 
-  it("100건을 초과하면 400", async () => {
+  it("240건을 초과하면 400", async () => {
     stubSheetsFetch(baseSheets());
     const words = Array.from({ length: MAX_REGISTER_WORDS + 1 }, (_, i) => ({
       hanzi: `expr ${i}`,

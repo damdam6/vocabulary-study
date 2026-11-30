@@ -1,5 +1,5 @@
 /** #172 PRD §3: zh 등록 형식 계약. 의미적 병음 일치나 기존 시트 읽기에는 적용하지 않는다. */
-export const MAX_REGISTER_WORDS = 100;
+export const MAX_REGISTER_WORDS = 240;
 export const MAX_HANZI_CODE_POINTS = 200;
 export const MAX_PINYIN_CODE_POINTS = 1_000;
 export const REGISTRATION_PUNCTUATION = `，。！？；：、,.!?;:（）()【】[]《》〈〉“”‘’「」『』"'…—-·／/％%＋+＝=．`;

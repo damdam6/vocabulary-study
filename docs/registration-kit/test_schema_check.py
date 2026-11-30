@@ -57,8 +57,8 @@ class SchemaCheckTests(unittest.TestCase):
 
     def test_batch_limit_both_schemas(self):
         for content_type in ("zh", "generic"):
-            words = [{**WORD, "hanzi": "今天%d" % i} if content_type == "zh" else {"term": "item%d" % i, "meaning": "항목"} for i in range(101)]
-            self.assertFalse(checker.validate(payload(words[:100], content_type)))
+            words = [{**WORD, "hanzi": "今天%d" % i} if content_type == "zh" else {"term": "item%d" % i, "meaning": "항목"} for i in range(241)]
+            self.assertFalse(checker.validate(payload(words[:240], content_type)))
             self.assertTrue(checker.validate(payload(words, content_type)))
 
     def test_generic_policy(self):
