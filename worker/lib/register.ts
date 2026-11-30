@@ -14,7 +14,7 @@ export { MAX_REGISTER_WORDS } from "../../shared/registration.ts";
 export type RegisterWord = RegistrationWord;
 
 /** zh: #172 PRD §3 공통 형식 검사. generic: 기존 trim·필수 필드 계약 유지.
- * 배열/null 반환과 100건 제한은 기존 API와 같다. 병음 의미 일치는 검사하지 않는다. */
+ * 배열/null 반환과 240건 제한은 기존 API와 같다. 병음 의미 일치는 검사하지 않는다. */
 export function parseRegisterWords(raw: unknown, contentType: ContentType = "zh"): RegisterWord[] | null {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_REGISTER_WORDS) {
     return null;

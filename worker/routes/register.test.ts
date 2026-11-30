@@ -176,7 +176,7 @@ describe("POST /api/words/register", () => {
     expect(res.status).toBe(400);
   });
 
-  it("words가 100건을 초과하면 400", async () => {
+  it("words가 240건을 초과하면 400", async () => {
     stubSheetsFetch(baseState());
     const words = Array.from({ length: MAX_REGISTER_WORDS + 1 }, () => ({
       hanzi: "经济",
@@ -402,13 +402,13 @@ describe("POST /api/words/register — 문장 계약", () => {
     expect(putCalls).toEqual([{ tab: "신규", range: "A2:C2", values: [["你好。", "nǐ hǎo.", "안녕"]] }]);
   });
 
-  it("100개 문장 배치는 통과하고 101개는 쓰기 전에 차단한다", async () => {
-    for (const count of [100, 101]) {
+  it("240개 문장 배치는 통과하고 241개는 쓰기 전에 차단한다", async () => {
+    for (const count of [240, 241]) {
       const { putCalls } = stubSheetsFetch({ titles: ["문장"], rows: { 문장: [HEADER] } });
       const words = Array.from({ length: count }, (_, n) => ({ hanzi: `第${n}句。`, pinyin: "jù", meaning: "문장" }));
       const res = await worker.fetch(registerRequest({ tab: "문장", words }), env);
-      expect(res.status).toBe(count === 100 ? 200 : 400);
-      expect(putCalls).toHaveLength(count === 100 ? 1 : 0);
+      expect(res.status).toBe(count === 240 ? 200 : 400);
+      expect(putCalls).toHaveLength(count === 240 ? 1 : 0);
     }
   });
 

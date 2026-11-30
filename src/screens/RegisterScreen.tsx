@@ -439,7 +439,7 @@ function RegisterScreen({ contentType, onGoHome, onNavigateTabs }: RegisterScree
         <label className="register-field-label" htmlFor="register-textarea">
           스키마 JSON 붙여넣기
         </label>
-        {contentType === 'zh' && <p className="register-hint">단어·문장 원문과 병음·뜻을 입력하세요. 원문은 200자, 병음은 1,000자, 한 번에 100건까지 등록할 수 있습니다.</p>}
+        {contentType === 'zh' && <p className="register-hint">단어·문장 원문과 병음·뜻을 입력하세요. 원문은 200자, 병음은 1,000자, 한 번에 240건까지 등록할 수 있습니다.</p>}
         <textarea
           id="register-textarea"
           className="register-textarea"

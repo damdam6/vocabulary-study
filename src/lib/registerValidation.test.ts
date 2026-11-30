@@ -390,12 +390,12 @@ describe("#173 공통 fixture parity", () => {
 });
 
 describe("등록 배치 경계와 의미 검토", () => {
-  it.each(["zh", "generic"] as const)("%s 100건 허용/101건 차단", (type) => {
-    const words = Array.from({ length: 101 }, (_, i) => type === "zh"
+  it.each(["zh", "generic"] as const)("%s 240건 허용/241건 차단", (type) => {
+    const words = Array.from({ length: 241 }, (_, i) => type === "zh"
       ? { hanzi: `我${i}`, pinyin: "wǒ", meaning: "나" }
       : { term: `item${i}`, meaning: "항목" });
-    expect(validateRegistrationInput(batch(words.slice(0, 100), 1, type), EMPTY, type).ok).toBe(true);
-    expect(validateRegistrationInput(batch(words, 1, type), EMPTY, type)).toEqual({ ok: false, error: expect.stringContaining("100") });
+    expect(validateRegistrationInput(batch(words.slice(0, 240), 1, type), EMPTY, type).ok).toBe(true);
+    expect(validateRegistrationInput(batch(words, 1, type), EMPTY, type)).toEqual({ ok: false, error: expect.stringContaining("240") });
   });
   it("단일 발음 후보가 있는 항목은 일치/불일치를 구별하되 불일치도 제출 가능", () => {
     const rows = classifyRegistrationRows([

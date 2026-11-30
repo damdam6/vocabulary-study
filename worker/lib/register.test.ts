@@ -67,7 +67,7 @@ describe("parseRegisterWords", () => {
     expect(parseRegisterWords(dup)).toBeNull();
   });
 
-  it("정확히 100건이면 통과한다", () => {
+  it("정확히 240건이면 통과한다", () => {
     const words = Array.from({ length: MAX_REGISTER_WORDS }, (_, i) => ({
       hanzi: String.fromCodePoint(0x4e00 + i),
       pinyin: "jīngjì",
@@ -78,7 +78,7 @@ describe("parseRegisterWords", () => {
     expect(result).toHaveLength(MAX_REGISTER_WORDS);
   });
 
-  it("100건을 초과하면 null", () => {
+  it("240건을 초과하면 null", () => {
     const words = Array.from({ length: MAX_REGISTER_WORDS + 1 }, () => ({
       hanzi: "经济",
       pinyin: "jīngjì",
@@ -155,7 +155,7 @@ describe("parseRegisterWords — generic (등록 일반화 플랜 §3.2)", () =>
     expect(parseRegisterWords(caseDiff, "generic")).toHaveLength(2);
   });
 
-  it("정확히 100건이면 통과, 초과면 null", () => {
+  it("정확히 240건이면 통과, 초과면 null", () => {
     const make = (n: number) =>
       Array.from({ length: n }, (_, i) => ({ hanzi: `expr ${i}`, pinyin: "", meaning: "뜻" }));
     expect(parseRegisterWords(make(MAX_REGISTER_WORDS), "generic")).toHaveLength(MAX_REGISTER_WORDS);

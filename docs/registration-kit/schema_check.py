@@ -29,7 +29,7 @@ output retains the same version and field names.
 
 Checks, zh: sentence characters, NFC, code-point limits, tone-mark format,
 required fields and normalized duplicates. PASS checks format only; it does
-not guarantee correct pronunciation. Up to 100 entries per batch.
+not guarantee correct pronunciation. Up to 240 entries per batch.
 Checks, generic: term/meaning non-blank, note optional, no extra fields,
 duplicate term within the array. No language-specific checks — a generic
 term is free text.
@@ -44,7 +44,7 @@ import sys
 import unicodedata
 
 # Standalone mirror of shared/registration.ts; shared JSON fixtures prevent drift.
-MAX_REGISTER_WORDS = 100
+MAX_REGISTER_WORDS = 240
 MAX_HANZI_CODE_POINTS = 200
 MAX_PINYIN_CODE_POINTS = 1000
 REGISTRATION_PUNCTUATION = "，。！？；：、,.!?;:（）()【】[]《》〈〉“”‘’「」『』\"'…—-·／/％%＋+＝=．"
@@ -197,7 +197,7 @@ def validate(data):
         elif not words:
             errors.append("'words' is empty — nothing to register")
         elif len(words) > MAX_REGISTER_WORDS:
-            errors.append("batch exceeds 100 entries; split it before registration")
+            errors.append("batch exceeds 240 entries; split it before registration")
         elif check_word is not None:
             seen = {}
             for i, word in enumerate(words):

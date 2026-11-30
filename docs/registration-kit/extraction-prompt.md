@@ -63,7 +63,7 @@ vocabulary sheet and must never pretend otherwise.
   a natural complete translation for sentences.
 - Deduplicate within the batch by NFC + edge-trimmed hanzi. Preserve internal
   spaces and punctuation: `你好` and `你好。` are distinct items.
-- At most 100 items per batch. If the source exceeds this, ask the user to
+- At most 240 items per batch. If the source exceeds this, ask the user to
   split it into batches; do not silently drop items or output multiple blocks.
 - Broken input: reconstruct conservatively. If a character or word cannot be
   identified with confidence, leave it out and list it under a short note
