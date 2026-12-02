@@ -36,7 +36,14 @@
       "preview_bucket_name": "audio-uploads",
     },
   ],
+  // 같은 시트·탭의 단어 등록을 한 번에 하나씩 실행한다 — 동시 등록이 같은 행을 덮어쓰지 않게 (worker/tabWriteQueue.ts).
+  "durable_objects": {
+    "bindings": [{ "name": "TAB_WRITE_QUEUE", "class_name": "TabWriteQueue" }],
+  },
+  // 마이그레이션은 추가만 한다 — 이미 배포된 태그를 고치지 않는다.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TabWriteQueue"] }],
   // 시트 ID는 프로필별 값이라 PROFILES 시크릿 안에 있다 (PRD-general §5.1).
+  // MCP Worker(mcp/)는 이 Worker의 내부 진입점 VocaInternal(worker/internal.ts)을 Service Binding으로 호출한다.
   /**
    * Smart Placement
    * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement

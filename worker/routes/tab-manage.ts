@@ -74,22 +74,30 @@ function isTabId(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= 0;
 }
 
-async function save(env: Env, profile: Profile, body: Record<string, unknown>): Promise<Response> {
+/** 탭 설정 저장·이름 변경의 결과. HTTP 라우트와 MCP 내부 진입점(worker/internal.ts)이 공유한다. */
+export type TabManageOutcome = { ok: true } | { ok: false; status: 400 | 409; error: string };
+
+function fail(error: string, status: 400 | 409 = 400): TabManageOutcome {
+  return { ok: false, status, error };
+}
+
+/** `{ tabs: [{ id, modes, disabled }], order? }`를 검증해 출제 유형·표시 여부·순서를 저장한다. */
+export async function saveTabSettings(env: Env, profile: Profile, body: Record<string, unknown>): Promise<TabManageOutcome> {
   const entries = body.tabs;
   if (!Array.isArray(entries) || entries.some((item) => !item || !isTabId(item.id) || !isStudyModes(item.modes)
     || typeof item.disabled !== "boolean") || new Set(entries.map((item) => item.id)).size !== entries.length) {
-    return bad("각 탭에 뜻 보기 또는 쓰기를 하나 이상 선택하세요.");
+    return fail("각 탭에 뜻 보기 또는 쓰기를 하나 이상 선택하세요.");
   }
   const order = body.order;
   if (order !== undefined && (!Array.isArray(order) || !order.every(isTabId) || new Set(order).size !== order.length)) {
-    return bad("탭 순서가 올바르지 않습니다.");
+    return fail("탭 순서가 올바르지 않습니다.");
   }
 
   const { tabs, hasSettings, sheets, disabledIds } = await readTabModes(env, profile);
   const current = new Map(tabs.map((tab) => [tab.id, tab]));
-  if ((entries as SaveEntry[]).some((item) => !current.has(item.id))) return bad(STALE, 409);
+  if ((entries as SaveEntry[]).some((item) => !current.has(item.id))) return fail(STALE, 409);
   // 순서는 현재 학습 탭 전체의 순열이어야 한다 — 그 사이 탭이 생기거나 지워졌으면 다시 불러오게 한다.
-  if (order && (order.length !== tabs.length || order.some((id) => !current.has(id)))) return bad(STALE, 409);
+  if (order && (order.length !== tabs.length || order.some((id) => !current.has(id)))) return fail(STALE, 409);
 
   // 제출된 탭만 덮어쓰고 나머지 살아 있는 탭 설정은 보존하며, 삭제된 ID는 새 스냅샷에서 빠진다.
   const modes: Record<string, StudyMode[]> = Object.fromEntries(
@@ -108,24 +116,35 @@ async function save(env: Env, profile: Profile, body: Record<string, unknown>): 
 
   const moves = order ? planReorder(sheets, order as number[]) : [];
   if (moves.length > 0) await batchUpdateSpreadsheet(env, profile.sheetId, moves);
-  return listResponse(env, profile);
+  return { ok: true };
 }
 
-async function rename(env: Env, profile: Profile, body: Record<string, unknown>): Promise<Response> {
-  if (!isTabId(body.id)) return bad("이름을 바꿀 탭이 올바르지 않습니다.");
+async function save(env: Env, profile: Profile, body: Record<string, unknown>): Promise<Response> {
+  const outcome = await saveTabSettings(env, profile, body);
+  return outcome.ok ? listResponse(env, profile) : bad(outcome.error, outcome.status);
+}
+
+/** `{ id, name }` — 탭 이름을 바꾼다(단어·기록·설정은 탭 ID에 묶여 그대로). */
+export async function renameTab(env: Env, profile: Profile, body: Record<string, unknown>): Promise<TabManageOutcome> {
+  if (!isTabId(body.id)) return fail("이름을 바꿀 탭이 올바르지 않습니다.");
   const nameResult = normalizeTabName(body.name);
-  if ("error" in nameResult) return bad(nameResult.error);
+  if ("error" in nameResult) return fail(nameResult.error);
   const { tabs, sheets } = await readTabModes(env, profile);
   const target = tabs.find((tab) => tab.id === body.id);
-  if (!target) return bad(STALE, 409);
+  if (!target) return fail(STALE, 409);
   if (target.name !== nameResult.name) {
     // 시트 안에서 탭 이름은 유일해야 한다(`_` 탭 포함).
-    if (sheets.some((sheet) => sheet.name === nameResult.name)) return bad("같은 이름의 탭이 이미 있습니다.", 409);
+    if (sheets.some((sheet) => sheet.name === nameResult.name)) return fail("같은 이름의 탭이 이미 있습니다.", 409);
     await batchUpdateSpreadsheet(env, profile.sheetId, [
       { updateSheetProperties: { properties: { sheetId: target.id, title: nameResult.name }, fields: "title" } },
     ]);
   }
-  return listResponse(env, profile);
+  return { ok: true };
+}
+
+async function rename(env: Env, profile: Profile, body: Record<string, unknown>): Promise<Response> {
+  const outcome = await renameTab(env, profile, body);
+  return outcome.ok ? listResponse(env, profile) : bad(outcome.error, outcome.status);
 }
 
 async function remove(env: Env, profile: Profile, body: Record<string, unknown>): Promise<Response> {

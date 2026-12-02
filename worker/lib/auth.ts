@@ -22,9 +22,20 @@ export async function resolveProfile(request: Request, env: Env): Promise<Profil
   if (!header || !header.startsWith("Bearer ")) {
     return null;
   }
-  const token = header.substring("Bearer ".length);
-  // 토큰 다이제스트와 프로필 다이제스트(캐시 미스 시)는 서로 독립이므로 병렬 계산한다.
-  const [tokenDigest, digests] = await Promise.all([sha256(token), profileDigests(profiles)]);
+  return matchPassword(profiles, header.substring("Bearer ".length));
+}
+
+/**
+ * 비밀번호로 프로필을 찾는다 — MCP 연결 승인 화면(내부 진입점 `authenticate`)이 Bearer 헤더 없이
+ * 같은 비교 규칙을 쓰도록 분리했다. 구성 오류는 resolveProfile과 같이 그대로 전파한다.
+ */
+export async function findProfileByPassword(env: Env, password: string): Promise<Profile | null> {
+  return matchPassword(getProfiles(env), password);
+}
+
+async function matchPassword(profiles: Profile[], password: string): Promise<Profile | null> {
+  // 입력 다이제스트와 프로필 다이제스트(캐시 미스 시)는 서로 독립이므로 병렬 계산한다.
+  const [tokenDigest, digests] = await Promise.all([sha256(password), profileDigests(profiles)]);
   for (let i = 0; i < profiles.length; i++) {
     if (timingSafeEqual(tokenDigest, digests[i])) {
       return profiles[i];

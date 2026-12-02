@@ -17,6 +17,26 @@ export async function handleGetTabs(_request: Request, env: Env, profile: Profil
   return Response.json({ tabs: tabs.filter((tab) => !disabledIds.has(tab.id)).map((tab) => tab.name) });
 }
 
+export type CreateTabOutcome =
+  | { ok: true; name: string; created: boolean }
+  | { ok: false; error: string };
+
+/** 탭 생성 규칙 본체 — HTTP 라우트와 MCP 내부 진입점(worker/internal.ts)이 공유한다. */
+export async function createTabForProfile(env: Env, profile: Profile, rawName: unknown): Promise<CreateTabOutcome> {
+  const nameResult = normalizeTabName(rawName);
+  if ("error" in nameResult) {
+    return { ok: false, error: nameResult.error };
+  }
+  const name = nameResult.name;
+
+  const wordTabs = await getWordTabTitles(env, profile.sheetId);
+  if (wordTabs.includes(name)) {
+    return { ok: true, name, created: false };
+  }
+  await createWordTab(env, profile.sheetId, name, wordTabs, profile.contentType);
+  return { ok: true, name, created: true };
+}
+
 export async function handleCreateTab(request: Request, env: Env, profile: Profile): Promise<Response> {
   let body: unknown;
   try {
@@ -28,16 +48,9 @@ export async function handleCreateTab(request: Request, env: Env, profile: Profi
     return Response.json({ error: "name 필드가 필요합니다" }, { status: 400 });
   }
 
-  const nameResult = normalizeTabName((body as Record<string, unknown>).name);
-  if ("error" in nameResult) {
-    return Response.json({ error: nameResult.error }, { status: 400 });
+  const outcome = await createTabForProfile(env, profile, (body as Record<string, unknown>).name);
+  if (!outcome.ok) {
+    return Response.json({ error: outcome.error }, { status: 400 });
   }
-  const name = nameResult.name;
-
-  const wordTabs = await getWordTabTitles(env, profile.sheetId);
-  if (wordTabs.includes(name)) {
-    return Response.json({ name, created: false });
-  }
-  await createWordTab(env, profile.sheetId, name, wordTabs, profile.contentType);
-  return Response.json({ name, created: true });
+  return Response.json({ name: outcome.name, created: outcome.created });
 }
