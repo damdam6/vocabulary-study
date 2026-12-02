@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react';
 import type { ManagedTab, StudyMode } from '../../shared/studyModes.ts';
 import { createTab } from '../lib/registerApi.ts';
-import { validateNewTabName } from '../lib/registerValidation.ts';
+import { validateNewTabName } from '../../shared/registerValidation.ts';
 import { tabManageRequest, type TabSaveEntry } from '../lib/tabManageApi.ts';
 import './TabManageScreen.css';
 import HomeIcon from '../components/HomeIcon.tsx';

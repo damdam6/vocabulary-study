@@ -1,6 +1,6 @@
 /** #174 형식 검사 뒤 사용하는 보조 검토. 후보 일치는 문맥상 발음 보증이 아니다. */
 import { pinyin } from "pinyin-pro";
-import { MAX_HANZI_CODE_POINTS, MAX_PINYIN_CODE_POINTS, REGISTRATION_PUNCTUATION } from "../../shared/registration";
+import { MAX_HANZI_CODE_POINTS, MAX_PINYIN_CODE_POINTS, REGISTRATION_PUNCTUATION } from "./registration.ts";
 
 export type PinyinReview = "match" | "mismatch" | "unverified";
 export const PINYIN_REVIEW_WARNING = "병음을 자동 확인하지 못했어요. 원문과 함께 확인하세요.";

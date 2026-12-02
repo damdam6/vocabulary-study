@@ -3,10 +3,10 @@
  * generic의 term/note/meaning은 기존 와이어 운반자 hanzi/pinyin/meaning으로 매핑한다.
  */
 
-import type { ContentType } from "./api";
-import { reviewPinyin, PINYIN_REVIEW_WARNING } from "./pinyinValidation";
-import { MAX_REGISTER_WORDS, normalizeRegistrationText, validateZhRegistrationWord } from "../../shared/registration";
-import type { RegistrationIssue } from "../../shared/registration";
+import type { ContentType } from "./registration.ts";
+import { reviewPinyin, PINYIN_REVIEW_WARNING } from "./pinyinValidation.ts";
+import { MAX_REGISTER_WORDS, normalizeRegistrationText, validateZhRegistrationWord } from "./registration.ts";
+import type { RegistrationIssue } from "./registration.ts";
 
 export interface ParsedWord {
   hanzi: string;
@@ -27,6 +27,9 @@ export interface ValidatedRow extends ParsedWord {
 export type RegisterValidationResult =
   | { ok: false; error: string }
   | { ok: true; rows: ValidatedRow[] };
+
+/** 병음이 사전의 문자별 발음 후보와 어긋날 때의 경고. 다음자(多音字)라 확인하지 못한 경우(PINYIN_REVIEW_WARNING)와 구분한다. */
+export const PINYIN_MISMATCH_WARNING = "병음이 문자별 발음 후보와 다릅니다. 원문과 함께 확인하세요.";
 
 /** 파싱 단계 결과 — 분류 전, 필드만 뽑아낸 상태. */
 export type RegisterParseResult =
@@ -117,7 +120,15 @@ export function parseRegistrationInput(
     return { ok: false, error: mismatch };
   }
 
-  return { ok: true, words: body.words.map((raw) => extract(raw, contentType)) };
+  return { ok: true, words: extractRegistrationWords(body.words, contentType) };
+}
+
+/**
+ * 원본 단어 객체를 운반자(hanzi/pinyin/meaning)로 옮긴다. 붙여넣기 JSON과 MCP 도구 입력이
+ * 같은 매핑을 쓴다 — generic의 term/note/meaning, zh의 원본 A/B 보존 규칙이 여기 하나뿐이다.
+ */
+export function extractRegistrationWords(rawWords: readonly unknown[], contentType: ContentType): ParsedWord[] {
+  return rawWords.map((raw) => extract(raw, contentType));
 }
 
 /**
@@ -161,7 +172,7 @@ export function classifyRegistrationRows(
 
     const review = contentType === "zh" ? reviewPinyin(word.hanzi, word.pinyin) : "match";
     const warnings = review === "match" ? undefined : [review === "mismatch"
-      ? "병음이 문자별 발음 후보와 다릅니다. 원문과 함께 확인하세요."
+      ? PINYIN_MISMATCH_WARNING
       : PINYIN_REVIEW_WARNING];
     const reviewFields = warnings ? { warnings } : {};
     if (existing.has(key(word.hanzi))) {
