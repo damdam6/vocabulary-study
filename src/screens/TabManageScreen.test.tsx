@@ -102,7 +102,7 @@ describe('TabManageScreen', () => {
     expect(ui.button('문장 위로').disabled).toBe(true);
     expect(ui.button('문장 아래로').disabled).toBe(true);
     fire(() => ui.save().click()); await flush();
-    expect(posts[0].body).toEqual({ action: 'save', tabs: [{ id: 10, modes: ['m1', 'm2'], disabled: true }, { id: 20, modes: ['m1'], disabled: false }, { id: 30, modes: ['m2'], disabled: true }] });
+    expect(posts[0].body).toEqual({ action: 'save', tabs: [{ id: 10, modes: ['m1', 'm2'], disabled: true }] });
     expect(ui.names()).toEqual(['문장', '단어', '회화']);
   });
 
@@ -116,7 +116,7 @@ describe('TabManageScreen', () => {
     fire(() => ui.save().click()); await flush();
     expect(posts).toEqual([{ path: '/api/tab-manage', body: {
       action: 'save',
-      tabs: [{ id: 10, modes: ['m2'], disabled: false }, { id: 30, modes: ['m2'], disabled: false }, { id: 20, modes: ['m1'], disabled: false }],
+      tabs: [{ id: 10, modes: ['m2'], disabled: false }, { id: 30, modes: ['m2'], disabled: false }],
       order: [10, 30, 20],
     } }]);
     expect(ui.status()).toBeUndefined();
@@ -124,11 +124,12 @@ describe('TabManageScreen', () => {
     expect(ui.save().disabled).toBe(true);
   });
 
-  it('leaves untouched default tabs out of the save and omits order when unchanged', async () => {
+  it('sends only changed tabs, leaving explicit settings saved elsewhere alone, and omits order when unchanged', async () => {
     const ui = await setup();
     { const box = ui.checks('회화')[2]; fire(() => box.click()); }      // 회화: 다시 표시
     fire(() => ui.save().click()); await flush();
-    expect(posts[0].body).toEqual({ action: 'save', tabs: [{ id: 20, modes: ['m1'], disabled: false }, { id: 30, modes: ['m2'], disabled: false }] });
+    // 문장(20)은 명시 설정이 있지만 바꾸지 않았으므로 보내지 않는다 — 서버가 그대로 둔다.
+    expect(posts[0].body).toEqual({ action: 'save', tabs: [{ id: 30, modes: ['m2'], disabled: false }] });
   });
 
   it('blocks saving a tab with no mode and keeps edits when saving fails', async () => {

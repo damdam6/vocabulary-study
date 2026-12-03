@@ -9,7 +9,7 @@ import * as z from "zod";
 import { MAX_REGISTER_WORDS } from "../../shared/registration.ts";
 import type { StudyMode } from "../../shared/studyModes.ts";
 import type { InternalResult, InternalTab, TabSettingsChange, VocaInternalApi } from "../../shared/vocaInternal.ts";
-import type { AuthProps } from "./env.ts";
+import { grantOf, type AuthProps } from "./env.ts";
 import { formatRowNotes, listPreview, prepareWords, type RowNote } from "./words.ts";
 
 const SERVER_INSTRUCTIONS = `This server adds words to the user's "voca" vocabulary study spreadsheet (Google Sheets).
@@ -116,6 +116,7 @@ export function createVocaServer(voca: VocaInternalApi, props: AuthProps): McpSe
     { instructions: SERVER_INSTRUCTIONS },
   );
   const zh = props.contentType === "zh";
+  const grant = grantOf(props);
 
   server.registerTool(
     "get_vocabulary_context",
@@ -136,7 +137,7 @@ export function createVocaServer(voca: VocaInternalApi, props: AuthProps): McpSe
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => {
-      const result = await call("getContext", () => voca.getContext(props.profileId));
+      const result = await call("getContext", () => voca.getContext(grant));
       if (!result) return toolError(SHEET_UNAVAILABLE);
       if (!result.ok) return toolError(result.error);
       const wordFields = zh
@@ -175,7 +176,7 @@ export function createVocaServer(voca: VocaInternalApi, props: AuthProps): McpSe
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ name, studyModes, visible }) => {
-      const result = await call("createTab", () => voca.createTab(props.profileId, name));
+      const result = await call("createTab", () => voca.createTab(grant, name));
       if (!result) return toolError(SHEET_UNAVAILABLE);
       if (!result.ok) return toolError(result.error);
       if (!result.created) {
@@ -188,7 +189,7 @@ export function createVocaServer(voca: VocaInternalApi, props: AuthProps): McpSe
       if (Object.keys(change).length === 0) {
         return { content: text(`"${result.name}" 탭을 만들었습니다.`), structuredContent: { name: result.name, created: true } };
       }
-      const updated = await call("updateTabSettings", () => voca.updateTabSettings(props.profileId, result.name, change));
+      const updated = await call("updateTabSettings", () => voca.updateTabSettings(grant, result.name, change));
       if (!updated || !updated.ok) {
         return toolError(
           `"${result.name}" 탭은 만들었지만 옵션을 저장하지 못했습니다${updated ? `(${updated.error})` : ""}. update_tab_settings로 다시 설정하세요.`,
@@ -224,7 +225,7 @@ export function createVocaServer(voca: VocaInternalApi, props: AuthProps): McpSe
       if (Object.keys(change).length === 0) {
         return toolError("바꿀 옵션이 없습니다. studyModes, visible, newName 중 하나 이상을 주세요.");
       }
-      const result = await call("updateTabSettings", () => voca.updateTabSettings(props.profileId, tab, change));
+      const result = await call("updateTabSettings", () => voca.updateTabSettings(grant, tab, change));
       if (!result) return toolError(SHEET_UNAVAILABLE);
       if (!result.ok) {
         if (result.code === "tab_not_found") {
@@ -281,7 +282,7 @@ export function createVocaServer(voca: VocaInternalApi, props: AuthProps): McpSe
         return reviewResult(tab, prepared.warnings);
       }
 
-      const result = await call("registerWords", () => voca.registerWords(props.profileId, tab, prepared.words));
+      const result = await call("registerWords", () => voca.registerWords(grant, tab, prepared.words));
       if (!result) {
         return toolError(
           "등록 결과를 확인하지 못했습니다(시트 응답 오류). 일부가 반영됐을 수 있습니다. " +

@@ -59,16 +59,29 @@ async function submitConsent(request: Request, env: McpEnv, oauth: OAuthHelpers)
   }
 
   const approved = await oauth.approveConsent(request, handle, { scope: [SCOPE] });
-  const props: AuthProps = { profileId: profile.id, profileName: profile.name, contentType: profile.contentType };
+  const props: AuthProps = {
+    profileId: profile.id,
+    profileName: profile.name,
+    contentType: profile.contentType,
+    credentialTag: profile.credentialTag,
+  };
   const { redirectTo } = await oauth.completeAuthorization({
     request: approved.request, // 폼이 아니라 저장소에서 꺼낸 인가 요청
-    userId: profile.id,
+    userId: oauthUserId(profile.id),
     metadata: { profileName: profile.name },
     scope: approved.request.scope,
     props,
   });
   approved.headers.set("Location", redirectTo);
   return new Response(null, { status: 302, headers: approved.headers });
+}
+
+/**
+ * 라이브러리는 userId를 토큰(`userId:grantId:secret`)과 KV 키에 넣어 ":"를 거절한다. 프로필 ID에는
+ * 그런 제약이 없으므로 UTF-8 hex로 바꿔 넘긴다. 프로필은 props로 찾으니 되돌릴 일은 없다.
+ */
+function oauthUserId(profileId: string): string {
+  return Array.from(new TextEncoder().encode(profileId), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 /** POST URL에 원래 인가 요청의 쿼리가 그대로 있으므로 다시 검증해 같은 화면을 그린다. */

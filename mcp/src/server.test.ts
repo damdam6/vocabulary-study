@@ -8,12 +8,12 @@ import { createMcpHandler } from "agents/mcp/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RegistrationWord } from "../../shared/registration.ts";
 import type { StudyMode } from "../../shared/studyModes.ts";
-import type { InternalResult, InternalTab, TabSettingsChange, VocaInternalApi, VocaRegisterResult } from "../../shared/vocaInternal.ts";
+import type { InternalResult, InternalTab, TabSettingsChange, VocaGrant, VocaInternalApi, VocaRegisterResult } from "../../shared/vocaInternal.ts";
 import type { AuthProps } from "./env.ts";
 import { createVocaServer } from "./server.ts";
 
-const ZH: AuthProps = { profileId: "zh", profileName: "중국어 단어", contentType: "zh" };
-const EN: AuthProps = { profileId: "en", profileName: "영어 단어", contentType: "generic" };
+const ZH: AuthProps = { profileId: "zh", profileName: "중국어 단어", contentType: "zh", credentialTag: "tag-zh" };
+const EN: AuthProps = { profileId: "en", profileName: "영어 단어", contentType: "generic", credentialTag: "tag-en" };
 
 interface FakeOptions {
   modes: StudyMode[];
@@ -25,24 +25,29 @@ interface FakeOptions {
  * options에 없는 탭은 프로필 기본값(뜻 보기·쓰기, 표시)으로 본다.
  */
 function fakeVoca(tabs: Record<string, string[]>, options: Record<string, FakeOptions> = {}) {
+  const grants: VocaGrant[] = [];
   const registerCalls: { tab: string; words: RegistrationWord[] }[] = [];
   const settingsCalls: { tab: string; change: TabSettingsChange }[] = [];
   const optionsOf = (name: string): FakeOptions => (options[name] ??= { modes: ["m1", "m2"], disabled: false });
   const tabOf = (name: string): InternalTab => ({ name, ...optionsOf(name) });
   const voca: VocaInternalApi = {
     authenticate: async () => null,
-    getContext: async (profileId) => ({
-      ok: true,
-      profile: profileId === "zh" ? { id: "zh", name: ZH.profileName, contentType: "zh" } : { id: "en", name: EN.profileName, contentType: "generic" },
-      tabs: Object.keys(tabs).map(tabOf),
-    }),
-    createTab: async (_profileId, name) => {
+    verifyGrant: async () => true,
+    getContext: async (grant) => {
+      grants.push(grant);
+      return {
+        ok: true,
+        profile: grant.profileId === "zh" ? { id: "zh", name: ZH.profileName, contentType: "zh" } : { id: "en", name: EN.profileName, contentType: "generic" },
+        tabs: Object.keys(tabs).map(tabOf),
+      };
+    },
+    createTab: async (_grant, name) => {
       const trimmed = name.trim();
       if (tabs[trimmed]) return { ok: true, name: trimmed, created: false };
       tabs[trimmed] = [];
       return { ok: true, name: trimmed, created: true };
     },
-    updateTabSettings: async (_profileId, tab, change) => {
+    updateTabSettings: async (_grant, tab, change) => {
       settingsCalls.push({ tab, change });
       if (!tabs[tab]) return { ok: false, code: "tab_not_found", error: "없음" };
       if (change.name !== undefined && change.name !== tab && tabs[change.name]) {
@@ -59,7 +64,7 @@ function fakeVoca(tabs: Record<string, string[]>, options: Record<string, FakeOp
       options[name] = next;
       return { ok: true, tab: { name, ...next } };
     },
-    registerWords: async (_profileId, tab, words): Promise<InternalResult<VocaRegisterResult>> => {
+    registerWords: async (_grant, tab, words): Promise<InternalResult<VocaRegisterResult>> => {
       registerCalls.push({ tab, words });
       const existing = tabs[tab];
       if (!existing) return { ok: false, code: "tab_not_found", error: "존재하지 않는 탭입니다." };
@@ -69,7 +74,7 @@ function fakeVoca(tabs: Record<string, string[]>, options: Record<string, FakeOp
       return { ok: true, tab, added, skipped };
     },
   };
-  return { voca, registerCalls, settingsCalls };
+  return { voca, grants, registerCalls, settingsCalls };
 }
 
 const clients: Client[] = [];
@@ -142,6 +147,22 @@ describe("get_vocabulary_context", () => {
       maxWordsPerCall: 240,
     });
     expect(textOf(result)).toBe("프로필 \"영어 단어\" (generic). 탭: 공항(뜻 보기·쓰기), 호텔(뜻 보기, 숨김)");
+  });
+
+  it("내부 RPC에는 grant의 프로필 ID와 비밀번호 증표만 넘긴다", async () => {
+    const fake = fakeVoca({});
+    const client = await connect(fake.voca, EN);
+    await client.callTool({ name: "get_vocabulary_context", arguments: {} });
+    expect(fake.grants).toEqual([{ profileId: "en", credentialTag: "tag-en" }]);
+  });
+
+  it("비밀번호가 바뀌어 끊긴 연결은 다시 연결하라고 안내한다", async () => {
+    const { voca } = fakeVoca({});
+    voca.getContext = async () => ({ ok: false, code: "grant_revoked", error: "이 연결은 더 이상 쓸 수 없습니다. MCP 클라이언트에서 다시 연결하세요." });
+    const client = await connect(voca, EN);
+    const result = await client.callTool({ name: "get_vocabulary_context", arguments: {} });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("다시 연결하세요");
   });
 
   it("시트 오류는 내부 메시지 없이 다시 시도 안내로 바꾼다", async () => {

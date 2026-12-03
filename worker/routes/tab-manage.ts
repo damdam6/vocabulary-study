@@ -18,6 +18,7 @@ import { addSheet, appendValues, batchUpdateSpreadsheet, type MoveSheetRequest }
 import { SETTINGS_RANGE, SETTINGS_TAB } from "../lib/settings.ts";
 import { readTabModes, readTabModesWith, tabDisabledKey, tabModesKey } from "../lib/tabModes.ts";
 import { applyTabSync, planTabSync } from "../lib/tabSync.ts";
+import { saveTabSettingsSerialized } from "../lib/writeQueue.ts";
 
 const STALE = "탭이 변경되었습니다. 다시 불러와 주세요.";
 
@@ -81,7 +82,11 @@ function fail(error: string, status: 400 | 409 = 400): TabManageOutcome {
   return { ok: false, status, error };
 }
 
-/** `{ tabs: [{ id, modes, disabled }], order? }`를 검증해 출제 유형·표시 여부·순서를 저장한다. */
+/**
+ * `{ tabs: [{ id, modes, disabled }], order? }`를 검증해 출제 유형·표시 여부·순서를 저장한다.
+ * 보내지 않은 탭의 설정은 그대로 둔다. `_정보` 스냅샷을 읽고 고쳐 덧붙이므로 직접 부르지 말고
+ * 직렬화 큐(saveTabSettingsSerialized)를 거친다 — 큐(TabWriteQueue)만 이 함수를 부른다.
+ */
 export async function saveTabSettings(env: Env, profile: Profile, body: Record<string, unknown>): Promise<TabManageOutcome> {
   const entries = body.tabs;
   if (!Array.isArray(entries) || entries.some((item) => !item || !isTabId(item.id) || !isStudyModes(item.modes)
@@ -120,7 +125,7 @@ export async function saveTabSettings(env: Env, profile: Profile, body: Record<s
 }
 
 async function save(env: Env, profile: Profile, body: Record<string, unknown>): Promise<Response> {
-  const outcome = await saveTabSettings(env, profile, body);
+  const outcome = await saveTabSettingsSerialized(env, profile, body);
   return outcome.ok ? listResponse(env, profile) : bad(outcome.error, outcome.status);
 }
 

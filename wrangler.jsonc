@@ -44,6 +44,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TabWriteQueue"] }],
   // 시트 ID는 프로필별 값이라 PROFILES 시크릿 안에 있다 (PRD-general §5.1).
   // MCP Worker(mcp/)는 이 Worker의 내부 진입점 VocaInternal(worker/internal.ts)을 Service Binding으로 호출한다.
+  // 시크릿 MCP_GRANT_SECRET(32자 이상)은 MCP 연결을 프로필 비밀번호에 묶는 HMAC 키다(worker/lib/credentialTag.ts).
   /**
    * Smart Placement
    * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement

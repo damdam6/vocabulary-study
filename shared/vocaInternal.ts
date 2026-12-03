@@ -1,7 +1,7 @@
 /**
  * vocabulary-study Worker의 내부 RPC 진입점(`VocaInternal`, worker/internal.ts) 계약.
  * MCP Worker(mcp/)가 Service Binding으로 호출한다. 공개 URL로는 닿지 않으므로 비밀번호 대신
- * 프로필 ID로 호출하고, 프로필 비밀번호·시트 ID는 이 경계를 넘지 않는다.
+ * OAuth 승인 때 받은 `VocaGrant`로 호출하고, 프로필 비밀번호·시트 ID는 이 경계를 넘지 않는다.
  */
 
 import type { ContentType, RegistrationWord } from "./registration.ts";
@@ -11,6 +11,21 @@ export interface InternalProfile {
   id: string;
   name: string;
   contentType: ContentType;
+}
+
+/** 비밀번호로 확인한 프로필과, 그 비밀번호에 묶인 증표. 승인 화면이 받아 grant에 저장한다. */
+export interface AuthenticatedProfile extends InternalProfile {
+  credentialTag: string;
+}
+
+/**
+ * MCP 연결(OAuth grant)이 들고 다니는 프로필 자격. `credentialTag`는 승인 때의 프로필 비밀번호를
+ * API Worker만 아는 키로 HMAC한 값이라, 비밀번호가 바뀌거나 프로필이 사라지면 맞지 않아 모든
+ * 호출이 `grant_revoked`로 실패한다(worker/lib/credentialTag.ts).
+ */
+export interface VocaGrant {
+  profileId: string;
+  credentialTag: string;
 }
 
 export interface InternalTab {
@@ -30,7 +45,8 @@ export interface TabSettingsChange {
 }
 
 export type InternalErrorCode =
-  | "profile_not_found"
+  /** 프로필이 없어졌거나 승인 뒤 비밀번호가 바뀌었다 — 다시 승인해야 한다. */
+  | "grant_revoked"
   | "invalid_body"
   | "invalid_tab"
   | "invalid_words"
@@ -54,12 +70,14 @@ export interface VocaRegisterResult {
 }
 
 export interface VocaInternalApi {
-  /** 비밀번호에 맞는 프로필. 없으면 null. MCP 연결 승인 화면이 쓴다. */
-  authenticate(password: string): Promise<InternalProfile | null>;
-  getContext(profileId: string): Promise<InternalResult<VocaContext>>;
-  createTab(profileId: string, name: string): Promise<InternalResult<{ name: string; created: boolean }>>;
+  /** 비밀번호에 맞는 프로필과 증표. 없으면 null. MCP 연결 승인 화면이 쓴다. */
+  authenticate(password: string): Promise<AuthenticatedProfile | null>;
+  /** grant가 아직 유효한지 — 토큰 검증·갱신 때 MCP Worker가 확인한다. */
+  verifyGrant(grant: VocaGrant): Promise<boolean>;
+  getContext(grant: VocaGrant): Promise<InternalResult<VocaContext>>;
+  createTab(grant: VocaGrant, name: string): Promise<InternalResult<{ name: string; created: boolean }>>;
   /** tab은 현재 이름. 바뀐 뒤의 탭 상태를 돌려준다. */
-  updateTabSettings(profileId: string, tab: string, change: TabSettingsChange): Promise<InternalResult<{ tab: InternalTab }>>;
+  updateTabSettings(grant: VocaGrant, tab: string, change: TabSettingsChange): Promise<InternalResult<{ tab: InternalTab }>>;
   /** words는 운반자 형식(hanzi/pinyin/meaning). 탭이 없으면 tab_not_found로 실패한다. */
-  registerWords(profileId: string, tab: string, words: RegistrationWord[]): Promise<InternalResult<VocaRegisterResult>>;
+  registerWords(grant: VocaGrant, tab: string, words: RegistrationWord[]): Promise<InternalResult<VocaRegisterResult>>;
 }

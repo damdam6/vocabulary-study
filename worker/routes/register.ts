@@ -13,7 +13,7 @@ import { createWordTab } from "../lib/tabs.ts";
 import { getWordTabTitles } from "../lib/words.ts";
 import { MAX_REGISTER_WORDS, normalizeTabName, parseRegisterWords, type RegisterWord } from "../lib/register.ts";
 import type { Profile } from "../lib/profiles.ts";
-import { appendWordsSerialized } from "../tabWriteQueue.ts";
+import { appendWordsSerialized } from "../lib/writeQueue.ts";
 
 export type RegisterErrorCode = "invalid_body" | "invalid_tab" | "invalid_words" | "tab_not_found";
 
