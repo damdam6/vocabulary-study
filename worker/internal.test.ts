@@ -92,9 +92,15 @@ function stubSheets(spreadsheets: Record<string, Sheet[]>, readDelayMs = 0) {
         sheet.rows[0] = values[0];
         return Response.json({});
       }
-      const match = range.match(/^A(\d+):C(\d+)$/);
+      const match = range.match(/^A(\d+):[BC](\d+)$/);
       if (match) {
         values.forEach((value, i) => { sheet.rows[Number(match[1]) - 1 + i] = value; });
+        return Response.json({});
+      }
+      const cell = range.match(/^B(\d+)$/);
+      if (cell) {
+        const row = (sheet.rows[Number(cell[1]) - 1] ??= []);
+        row[1] = values[0][0];
         return Response.json({});
       }
     }
@@ -371,6 +377,45 @@ describe("VocaInternal.updateTabSettings", () => {
         { name: "공항", modes: ["m2"], disabled: false },
         { name: "호텔", modes: ["m1"], disabled: true },
         { name: "식당", modes: ["m1", "m2"], disabled: false },
+      ],
+    });
+  });
+
+  // 직렬화가 없으면 — _정보가 없을 땐 셋이 모두 탭을 만들려다 둘이 실패하고, 있을 땐 오류 없이
+  // 두 탭 설정이 같은 스냅샷에서 출발해 하나가 지워지며 `문제수`가 고른 첫 빈 행의 탭 설정 행을 덮어쓴다.
+  it.each([
+    ["_정보가 없을 때", []],
+    ["_정보가 비어 있을 때", [{ id: 9, title: "_정보", rows: [] }]],
+  ] as [string, Sheet[]][])("웹의 옛 경로(/api/tab-modes, /api/settings)도 같은 큐를 타서 MCP 설정 저장과 겹쳐도 서로 지우지 않는다 — %s", async (_, info) => {
+    const sheets: Sheet[] = [
+      { id: 1, title: "공항", rows: [] },
+      { id: 2, title: "호텔", rows: [] },
+      ...info,
+    ];
+    const env = makeTestEnv();
+    stubSheets({ "sheet-en": sheets }, 20);
+    const { internal, grant } = await connect("en-pass", env);
+    const webPost = (path: string, body: unknown) => worker.fetch(makeRequest(path,
+      { Authorization: "Bearer en-pass", "Content-Type": "application/json" },
+      { method: "POST", body: JSON.stringify(body) }), env);
+
+    const [mcpResult, tabModesResponse, settingsResponse] = await Promise.all([
+      internal.updateTabSettings(grant, "공항", { modes: ["m2"] }),
+      webPost("/api/tab-modes", { tabs: [{ id: 2, modes: ["m1", "m2"] }] }),
+      webPost("/api/settings", { sessionLimit: 30 }),
+    ]);
+    expect(mcpResult).toMatchObject({ ok: true });
+    expect(tabModesResponse.status).toBe(200);
+    expect(settingsResponse.status).toBe(200);
+
+    const infoTabs = sheets.filter((s) => s.title === "_정보");
+    expect(infoTabs).toHaveLength(1);
+    expect(infoTabs[0].rows.filter((row) => row[0] === "문제수")).toEqual([["문제수", 30]]);
+    expect(await internal.getContext(grant)).toMatchObject({
+      ok: true,
+      tabs: [
+        { name: "공항", modes: ["m2"], disabled: false },
+        { name: "호텔", modes: ["m1", "m2"], disabled: false },
       ],
     });
   });
