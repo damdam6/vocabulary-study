@@ -4,6 +4,9 @@ export const MAX_HANZI_CODE_POINTS = 200;
 export const MAX_PINYIN_CODE_POINTS = 1_000;
 export const REGISTRATION_PUNCTUATION = `，。！？；：、,.!?;:（）()【】[]《》〈〉“”‘’「」『』"'…—-·／/％%＋+＝=．`;
 
+/** 프로필 콘텐츠 타입. 웹(src/lib/api.ts)·Worker(worker/lib/profiles.ts) 정의와 같은 값이다. */
+export type ContentType = "zh" | "generic";
+
 export interface RegistrationWord {
   hanzi: string;
   pinyin: string;

@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.mcp.tsbuildinfo",
+    // MCP SDK 선언 파일이 Buffer를 참조해 node 타입도 함께 둔다.
+    "types": ["./mcp/worker-configuration.d.ts", "node"]
+  },
+  "include": ["mcp", "shared"],
+  // shared 테스트는 vite 전용 import(?raw)를 써서 app·worker 설정이 검사한다.
+  "exclude": ["shared/**/*.test.ts"]
+}

@@ -51,7 +51,7 @@ import {
   classifyRegistrationRows,
   parseRegistrationInput,
   type ParsedWord,
-} from '../lib/registerValidation.ts'
+} from '../../shared/registerValidation.ts'
 import HomeIcon from '../components/HomeIcon.tsx'
 
 interface RegisterScreenProps {

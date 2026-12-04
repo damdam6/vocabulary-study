@@ -1,12 +1,12 @@
-import fixturesSource from "../../tests/fixtures/chinese-sentence-registration.json?raw";
-import { PINYIN_REVIEW_WARNING } from "./pinyinValidation";
+import fixturesSource from "../tests/fixtures/chinese-sentence-registration.json?raw";
+import { PINYIN_REVIEW_WARNING } from "./pinyinValidation.ts";
 import { describe, expect, it } from "vitest";
 import {
   classifyRegistrationRows,
   parseRegistrationInput,
   validateNewTabName,
   validateRegistrationInput,
-} from "./registerValidation";
+} from "./registerValidation.ts";
 
 const EMPTY = new Set<string>();
 

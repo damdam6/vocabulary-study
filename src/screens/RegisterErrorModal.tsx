@@ -12,7 +12,7 @@
 import { useEffect, useState } from 'react'
 import type { ContentType } from '../lib/api.ts'
 import { registerTableHeaders } from '../lib/contentLabels.ts'
-import type { ParsedWord, ValidatedRow } from '../lib/registerValidation.ts'
+import type { ParsedWord, ValidatedRow } from '../../shared/registerValidation.ts'
 
 /** 편집 대상 행 — index는 배치 전체(파싱 결과) 기준이라 오버레이 키로 그대로 쓰인다. */
 export interface EditableRow {

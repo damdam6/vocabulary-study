@@ -5,6 +5,7 @@
  */
 
 import worker from "./index.ts";
+import { TabWriteQueue } from "./tabWriteQueue.ts";
 
 // new Request()는 Request<unknown, CfProperties>를 만들지만 핸들러는 수신 요청 타입
 // (IncomingRequestCfProperties)을 기대한다 — 테스트에서는 cf를 쓰지 않으므로 캐스트.
@@ -31,10 +32,30 @@ export function healthRequest(headers?: Record<string, string>): WorkerRequest {
  * undefined`로 덮어쓴다.
  */
 export function makeEnv(vars: Record<string, unknown> = {}): Env {
-  return {
+  const env: Record<string, unknown> = {
     CF_VERSION_METADATA: { id: "v-test", tag: "", timestamp: "" },
     ...vars,
-  } as unknown as Env;
+  };
+  env.TAB_WRITE_QUEUE ??= makeTabWriteQueueNamespace(env as unknown as Env);
+  return env as unknown as Env;
+}
+
+/**
+ * TAB_WRITE_QUEUE 대역 — 이름마다 실제 TabWriteQueue 인스턴스를 하나씩 두고 메서드를 직접
+ * 부른다. Durable Object의 "이름당 인스턴스 하나" 성질과 큐의 직렬화 로직을 그대로 쓴다.
+ */
+export function makeTabWriteQueueNamespace(env: Env): DurableObjectNamespace<TabWriteQueue> {
+  const instances = new Map<string, TabWriteQueue>();
+  return {
+    getByName(name: string) {
+      let instance = instances.get(name);
+      if (!instance) {
+        instance = new TabWriteQueue({} as DurableObjectState, env);
+        instances.set(name, instance);
+      }
+      return instance;
+    },
+  } as unknown as DurableObjectNamespace<TabWriteQueue>;
 }
 
 /** waitUntil에 넘긴 작업을 테스트에서 명시적으로 회수한다. */

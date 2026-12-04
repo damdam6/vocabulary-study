@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react';
 import type { ManagedTab, StudyMode } from '../../shared/studyModes.ts';
 import { createTab } from '../lib/registerApi.ts';
-import { validateNewTabName } from '../lib/registerValidation.ts';
+import { validateNewTabName } from '../../shared/registerValidation.ts';
 import { tabManageRequest, type TabSaveEntry } from '../lib/tabManageApi.ts';
 import './TabManageScreen.css';
 import HomeIcon from '../components/HomeIcon.tsx';
@@ -125,10 +125,9 @@ export default function TabManageScreen({ onGoHome }: { onGoHome: () => void }) 
 
   const save = () => run('saving', '설정을 저장하지 못했습니다.', async () => {
     if (invalid || !dirty) return;
-    // 이미 명시 설정이 있거나 이번에 바뀐 탭만 보낸다 — 손대지 않은 탭은 프로필 기본 유형을 계속 따른다.
-    const entries: TabSaveEntry[] = tabs
-      .filter((tab) => tab.explicit || changedTabs.includes(tab))
-      .map(({ id, modes, disabled }) => ({ id, modes, disabled }));
+    // 이번에 바뀐 탭만 보낸다. 서버는 보내지 않은 탭의 설정을 그대로 두므로, 화면을 연 뒤 다른 곳
+    // (다른 기기, MCP)에서 바꾼 탭 설정을 화면의 옛 값으로 되돌리지 않는다.
+    const entries: TabSaveEntry[] = changedTabs.map(({ id, modes, disabled }) => ({ id, modes, disabled }));
     const result = await tabManageRequest({
       action: 'save', tabs: entries, ...(orderChanged ? { order: tabs.map((tab) => tab.id) } : {}),
     });
