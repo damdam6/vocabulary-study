@@ -2,7 +2,7 @@
 
 > 작성일: 2026-12-02 · 리뷰 반영: 2026-12-03 · 브랜치: `feat/voca-mcp` · 기준 커밋: `de56348`.
 >
-> 상태: **구현 완료, 미배포.** 단위·통합 테스트와 로컬 `wrangler dev` 종단 검증(OAuth 승인 → 토큰 → MCP 호출)을 통과했다. 실제 시트에 쓰는 검증은 배포 후 테스트 탭에서 한다(§6).
+> 상태: **구현·수동 배포 완료.** 단위·통합 테스트와 로컬 `wrangler dev` 종단 검증(OAuth 승인 → 토큰 → MCP 호출)을 통과했다. 자동 배포 전환과 실제 시트 테스트 절차는 §6에 있다.
 
 채팅에서 만든 단어 목록이나 첨부한 표를 MCP 클라이언트가 voca 단어장의 특정 탭에 등록한다. MCP 서버는 별도 Worker(`voca-mcp`)로 배포하고, 시트 쓰기는 기존 `vocabulary-study` Worker의 등록 규칙을 그대로 쓴다. 웹과 MCP의 형식 검증·중복 건너뛰기·학습 기록 보존 규칙은 한 곳에 있다.
 
@@ -117,13 +117,39 @@ flowchart TB
 
 ## 6. 배포와 연결
 
-순서가 중요하다. `vocabulary-study`가 먼저 `VocaInternal`과 `TabWriteQueue`를 가진 버전으로 배포돼야 MCP Worker의 Service Binding이 붙는다.
+두 Worker는 **GitHub Actions 한 workflow**(`.github/workflows/deploy-workers.yml`)에서 배포한다. 같은 저장소에 Workers Builds 연결을 하나 더 만드는 방식은 두 빌드가 독립적으로 실행돼 순서를 보장하지 못한다. MCP가 새 RPC 계약을 먼저 요구하면 아직 구버전인 `vocabulary-study` 호출이 실패하므로 쓰지 않는다.
 
-0. **시크릿**: `vocabulary-study`에 `MCP_GRANT_SECRET`(32자 이상 임의 값)을 넣는다 — `openssl rand -base64 32 | npx wrangler secret put MCP_GRANT_SECRET`. 없으면 MCP 승인과 호출이 실패한다(증표 없이 통과시키지 않는다). 웹은 이 값을 쓰지 않는다. 값을 바꾸면 모든 MCP 연결이 끊긴다.
-1. **vocabulary-study 배포**: 이 브랜치를 main에 합치면 Workers Builds가 배포한다. 첫 배포에서 Durable Object 마이그레이션 `v1`(`TabWriteQueue`, SQLite)이 적용된다. 웹 등록이 이전과 같이 동작하는지 확인한다.
-2. **voca-mcp 배포**: `npm run deploy:mcp`. `OAUTH_KV`에 id가 없으면 Wrangler가 namespace를 만든다. 자동 생성이 안 되는 환경이면 `npx wrangler kv namespace create OAUTH_KV`로 만든 id를 `mcp/wrangler.jsonc`에 넣는다. Workers Builds로 자동 배포하려면 대시보드에서 같은 저장소에 두 번째 Worker를 연결하고 배포 명령을 `npm run deploy:mcp`로 둔다.
-3. **연결**: MCP 클라이언트에 `https://voca-mcp.<계정 서브도메인>.workers.dev/mcp`를 원격 서버로 추가한다. 승인 화면에서 voca 비밀번호를 넣는다.
-4. **테스트 탭 검증**: `create_tab`으로 테스트 탭 생성 → 단어 등록 → 같은 입력 재등록(추가 0건 확인) → `update_tab_settings`로 출제 유형·표시 변경 → 웹 탭 관리 화면에 같은 옵션이 보이는지, 단어와 학습 기록이 그대로인지 확인한다. 끝나면 탭 관리 화면에서 테스트 탭을 지운다.
+main push마다 workflow가 다음 순서를 지킨다.
+
+1. `.node-version`의 Node.js와 npm 10.9.2로 `npm clean-install`한다.
+2. `npm run build`로 타입 검사와 웹·API Worker 빌드를 끝낸다.
+3. `npx wrangler deploy`로 RPC 제공자인 `vocabulary-study`를 먼저 배포한다.
+4. 앞 단계가 성공한 경우에만 `npx wrangler deploy -c mcp/wrangler.jsonc`로 `voca-mcp`를 배포한다.
+5. 두 배포가 모두 성공하면 기존 프로덕션 스모크 workflow를 호출한다.
+
+`production-workers` concurrency queue가 서로 다른 main 커밋도 한 번에 하나씩 처리한다. 따라서 커밋 A의 MCP 배포가 커밋 B의 API 배포 뒤에 끼어 구버전 MCP를 다시 올리는 일도 없다. `vocabulary-study` 배포 뒤 MCP 배포가 실패할 수는 있으므로 RPC 제공자는 적어도 직전 MCP와 호환되게 확장한 뒤, 다음 커밋에서 제거한다.
+
+### 최초 전환 — 저장소 관리자가 할 일
+
+이 환경의 Wrangler OAuth 로그인은 Workers Builds API에 403을 받으므로 다음 항목은 대시보드와 GitHub에서 직접 설정한다. 토큰이나 시크릿 값은 저장소에 넣지 않는다.
+
+1. Cloudflare Dashboard의 **My Profile → API Tokens → Create Token**에서 **Edit Cloudflare Workers** 템플릿으로 토큰을 만든다. Account Resources는 이 두 Worker가 있는 계정 하나로 제한한다. 이 템플릿은 Account Settings Read, Workers Scripts Edit, Workers KV Storage Edit, Workers R2 Storage Edit 권한을 포함한다.
+2. 같은 계정의 Workers & Pages Overview에서 **Account ID**를 복사한다.
+3. GitHub 저장소의 **Settings → Secrets and variables → Actions → New repository secret**에서 `CLOUDFLARE_API_TOKEN`과 `CLOUDFLARE_ACCOUNT_ID`를 각각 추가한다.
+4. Cloudflare Dashboard에서 **Workers & Pages → vocabulary-study → Settings → Builds**로 가서 production **Deploy command**를 `npx wrangler deploy`에서 `npx wrangler versions upload`로 바꾼다. Build command(`npm run build`)와 Preview command(`npx wrangler versions upload`)는 유지한다. 이 변경으로 기존 Builds의 빌드·미리보기는 남고 활성 프로덕션 배포만 중복되지 않는다. 이 단계를 이 PR merge 전에 끝낸다.
+5. **Workers & Pages → vocabulary-study → Settings → Variables and Secrets**에서 런타임 시크릿 `MCP_GRANT_SECRET`이 이미 있는지 확인한다. 없으면 32자 이상의 무작위 값으로 추가한다. 이 값은 GitHub Actions에 넣지 않는다. Wrangler 배포는 기존 런타임 시크릿을 삭제하지 않는다. 값을 바꾸면 모든 MCP 연결이 끊긴다.
+6. PR을 main에 merge한 뒤 GitHub **Actions → Deploy Workers**에서 `vocabulary-study`, `voca-mcp`, Smoke Test가 차례로 성공했는지 확인한다.
+
+### 리소스와 npm 버전
+
+`OAUTH_KV`는 첫 수동 배포에서 자동 생성된 `voca-mcp-oauth-kv` namespace(ID `f99effd95a1b4b159c815d56b12c7876`)를 쓴다. Wrangler 자동 프로비저닝은 이후 배포에서도 Worker에 연결된 namespace를 재사용하지만 CI에서는 생성 ID를 저장소에 다시 기록하지 않는다. `mcp/wrangler.jsonc`에 기존 ID를 명시해 CI가 이 namespace를 사용한다는 점을 결정적으로 만들었다. namespace ID는 비밀이 아니다.
+
+CI의 npm은 10.9.2다(배포 workflow와 Workers Builds 모두). `packageManager`와 npm engine에도 10.9.2를 적었지만 강제하지는 않는다 — 로컬 npm 11에서도 설치는 되고 `EBADENGINE` 경고만 나온다. 의존성을 바꿀 때는 lock 파일을 npm 10.9.2로 만든다(`npx npm@10.9.2 install`). npm 11이 쓴 lock 파일은 npm 10의 `npm clean-install`에서 거부될 수 있는데(#223), PR마다 도는 Workers Builds 미리보기 빌드가 npm 10.9.2로 설치하므로 머지 전에 설치 단계 실패로 드러난다.
+
+### 연결과 배포 후 확인
+
+1. MCP 클라이언트에 `https://voca-mcp.<계정 서브도메인>.workers.dev/mcp`를 원격 서버로 추가한다. 승인 화면에서 voca 비밀번호를 넣는다.
+2. `create_tab`으로 테스트 탭 생성 → 단어 등록 → 같은 입력 재등록(추가 0건 확인) → `update_tab_settings`로 출제 유형·표시 변경 → 웹 탭 관리 화면에 같은 옵션이 보이는지, 단어와 학습 기록이 그대로인지 확인한다. 끝나면 탭 관리 화면에서 테스트 탭을 지운다.
 
 사용자 도메인을 붙이면 `mcp/src/index.ts`의 `createMcpHandler` 옵션에 `allowedHostnames`를 추가해야 한다(기본값은 workers.dev와 localhost만 허용).
 

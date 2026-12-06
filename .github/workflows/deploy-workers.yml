@@ -1,0 +1,58 @@
+name: Deploy Workers
+
+on:
+  push:
+    branches: [main]
+
+# 서로 다른 main 커밋의 두 Worker 배포도 교차하지 않게 모두 순서대로 처리한다.
+concurrency:
+  group: production-workers
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v6
+
+      - name: Node.js 설정
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: 배포 자격 증명 확인
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?GitHub Actions secret CLOUDFLARE_ACCOUNT_ID가 필요합니다}"
+          : "${CLOUDFLARE_API_TOKEN:?GitHub Actions secret CLOUDFLARE_API_TOKEN이 필요합니다}"
+
+      - name: npm 10.9.2 고정
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm install --global npm@10.9.2
+          test "$(npm --version)" = "10.9.2"
+
+      - name: 의존성 설치
+        run: npm clean-install
+
+      - name: vocabulary-study 빌드
+        run: npm run build
+
+      # 공유 RPC 계약이 바뀌어도 제공자 Worker가 항상 프로덕션에 먼저 올라간다.
+      - name: vocabulary-study 배포
+        run: npx wrangler deploy
+
+      - name: voca-mcp 배포
+        run: npx wrangler deploy -c mcp/wrangler.jsonc
+
+  smoke:
+    needs: deploy
+    uses: ./.github/workflows/smoke.yml
