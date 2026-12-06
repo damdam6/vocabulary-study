@@ -18,7 +18,7 @@ import {
   parseRegistrationInput,
   validateRegistrationInput,
   type ParsedWord,
-} from "../lib/registerValidation.ts";
+} from "../../shared/registerValidation.ts";
 import {
   RETRY_QUEUE_STORAGE_KEY,
   type RetryQueueEntry,

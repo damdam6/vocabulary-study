@@ -16,7 +16,7 @@
  */
 
 import { apiFetch } from "./api.ts";
-import type { ParsedWord } from "./registerValidation.ts";
+import type { ParsedWord } from "../../shared/registerValidation.ts";
 
 async function extractErrorMessage(response: Response, fallback: string): Promise<string> {
   try {

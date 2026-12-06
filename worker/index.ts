@@ -11,6 +11,10 @@ import { handleTtsPost } from "./routes/tts.ts";
 import { resolveProfile } from "./lib/auth.ts";
 import { ProfileConfigError, toPublicProfile, type Profile } from "./lib/profiles.ts";
 
+// 기본 fetch 외 진입점 — 시트·탭별 등록 직렬화(Durable Object)와 MCP Worker 전용 내부 RPC.
+export { TabWriteQueue } from "./tabWriteQueue.ts";
+export { VocaInternal } from "./internal.ts";
+
 export default {
   async fetch(request, env, ctx?: ExecutionContext) {
     const url = new URL(request.url);

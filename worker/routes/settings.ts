@@ -4,6 +4,8 @@
  * 정수 1~500이 아니면 400. 탭 없으면 빈 탭 생성(단어 탭 헤더 복사 없음),
  * `문제수` 행 없으면 첫 빈 행에 추가, 있으면 그 행 B열만 갱신(다른 행·열 불가침).
  * 실패는 재시도 큐 대상이 아니다(설정은 최신 의도만 유효) — 오류 표시는 클라이언트 몫.
+ * 쓰기는 탭 설정 저장과 같은 시트별 큐를 거친다 — `_정보` 생성이 겹치거나, 빈 행에 쓰는 사이
+ * 덧붙은 탭 설정 행을 덮어쓰지 않게.
  */
 
 import { addSheet, getSheetTitles, getValues, updateValues } from "../lib/sheets.ts";
@@ -15,6 +17,7 @@ import {
   SETTINGS_TAB,
 } from "../lib/settings.ts";
 import type { Profile } from "../lib/profiles.ts";
+import { saveSessionLimitSerialized } from "../lib/writeQueue.ts";
 
 function parseSessionLimit(body: unknown): number | null {
   if (typeof body !== "object" || body === null) {
@@ -50,6 +53,12 @@ export async function handleSettingsPost(
     );
   }
 
+  await saveSessionLimitSerialized(env, profile, sessionLimit);
+  return Response.json({ sessionLimit });
+}
+
+/** `_정보`를 읽고 `문제수` 행을 고르거나 만든 뒤 쓴다. 큐(TabWriteQueue)만 이 함수를 부른다. */
+export async function writeSessionLimit(env: Env, profile: Profile, sessionLimit: number): Promise<void> {
   // '_정보'는 `_` 접두 탭이라 getWordTabTitles가 걸러낸다 — 존재 확인은 raw 전체 목록으로.
   const titles = await getSheetTitles(env, profile.sheetId);
   let rows: string[][] = [];
@@ -62,6 +71,4 @@ export async function handleSettingsPost(
 
   const plan = planSessionLimitWrite(rows, sessionLimit);
   await updateValues(env, profile.sheetId, SETTINGS_TAB, plan.range, plan.values);
-
-  return Response.json({ sessionLimit });
 }

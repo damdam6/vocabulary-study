@@ -1,0 +1,24 @@
+/**
+ * voca-mcp — 단어장 등록용 원격 MCP 서버(docs/architecture/voca-mcp.md).
+ * OAuth 인가 서버와 MCP 리소스 서버를 한 Worker에 두고, 시트 쓰기는 vocabulary-study의
+ * 내부 진입점 VocaInternal에 Service Binding으로 맡긴다. 배포: npm run deploy:mcp
+ */
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "voca-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-13",
+  // global_fetch_strictly_public: Client ID Metadata Document를 가져올 때 SSRF를 막는다(OAuth 라이브러리 요구).
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "observability": {
+    "enabled": true,
+  },
+  "upload_source_maps": true,
+  // OAuth 클라이언트·grant·토큰 저장소. 바인딩 이름은 라이브러리가 OAUTH_KV로 고정한다.
+  // id가 없으면 첫 배포 때 Wrangler가 namespace를 만들어 채운다.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // 공개 URL이 없는 내부 RPC 진입점 — 비밀번호 대신 프로필 ID로 호출한다(worker/internal.ts).
+  "services": [{ "binding": "VOCA", "service": "vocabulary-study", "entrypoint": "VocaInternal" }],
+  // 연결 승인 화면의 비밀번호 시도 횟수 제한(IP당 분당 10회).
+  "ratelimits": [{ "name": "LOGIN_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+}

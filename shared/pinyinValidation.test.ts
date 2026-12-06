@@ -1,6 +1,6 @@
 import { type Mock, afterEach, describe, expect, it, vi } from "vitest";
 import * as provider from "pinyin-pro";
-import { MAX_PINYIN_TRANSITIONS, reviewPinyin } from "./pinyinValidation";
+import { MAX_PINYIN_TRANSITIONS, reviewPinyin } from "./pinyinValidation.ts";
 
 vi.mock("pinyin-pro", async (importOriginal) => {
   const actual = await importOriginal<typeof import("pinyin-pro")>();
