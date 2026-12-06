@@ -9,6 +9,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ContentType } from "../../shared/registration.ts";
 import type { VocaGrant, VocaInternalApi } from "../../shared/vocaInternal.ts";
+import { formActionSources } from "./consentPage.ts";
 import type { McpEnv } from "./env.ts";
 import worker from "./index.ts";
 
@@ -139,7 +140,8 @@ async function openConsent(env: McpEnv, clientId: string) {
   const html = await res.text();
   const cookie = res.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
   const handle = html.match(/name="handle" value="([^"]+)"/)?.[1] ?? "";
-  return { path, status: res.status, html, cookie, handle, verifier, clientId };
+  const csp = res.headers.get("content-security-policy") ?? "";
+  return { path, status: res.status, html, cookie, handle, verifier, clientId, csp };
 }
 
 type Consent = Awaited<ReturnType<typeof openConsent>>;
@@ -245,12 +247,15 @@ describe("승인 화면", () => {
     const consent = await openConsent(env, await registerClient(env));
     expect(consent.status).toBe(200);
     expect(consent.html).toContain("Test Client");
+    // 폼 제출 뒤 콜백으로 가는 302를 브라우저가 막지 않도록 콜백 출처를 form-action에 허용한다.
+    expect(consent.csp).toContain("form-action 'self' http://127.0.0.1:9;");
 
     const wrong = await submitConsent(env, consent, { password: "nope", decision: "approve" });
     expect(wrong.status).toBe(401);
     const wrongHtml = await wrong.text();
     expect(wrongHtml).toContain("비밀번호가 맞지 않습니다");
     expect(wrongHtml).toContain(`value="${consent.handle}"`);
+    expect(wrong.headers.get("content-security-policy")).toBe(consent.csp);
 
     const right = await submitConsent(env, consent, { password: "pw-zh", decision: "approve" });
     expect(right.status).toBe(302);
@@ -269,6 +274,16 @@ describe("승인 화면", () => {
     const denied = await submitConsent(env, consent, { decision: "deny" });
     expect(denied.status).toBe(302);
     expect(new URL(denied.headers.get("location")!).searchParams.get("error")).toBe("access_denied");
+  });
+});
+
+describe("formActionSources", () => {
+  it("콜백 출처를 허용하고, 사용자 지정 스킴은 스킴으로, 없거나 잘못된 값이면 'self'만", () => {
+    expect(formActionSources("http://localhost:54321/callback?x=1")).toBe("'self' http://localhost:54321");
+    expect(formActionSources("https://claude.ai/api/mcp/auth_callback")).toBe("'self' https://claude.ai");
+    expect(formActionSources("cursor://anysphere.cursor-retrieval/oauth/callback")).toBe("'self' cursor:");
+    expect(formActionSources(undefined)).toBe("'self'");
+    expect(formActionSources("not a url; script-src *")).toBe("'self'");
   });
 });
 

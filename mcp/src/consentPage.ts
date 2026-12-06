@@ -10,14 +10,29 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }
 
-/** 화면을 다른 사이트의 iframe에 넣지 못하게 하고 캐시하지 않는다. beginConsent 헤더가 없는 재표시용. */
-export function pageHeaders(headers = new Headers()): Headers {
+/**
+ * 화면을 다른 사이트의 iframe에 넣지 못하게 하고 캐시하지 않는다.
+ * 승인 화면이면 redirectUri(검증된 클라이언트 콜백)를 넘긴다 — 폼은 이 서버로 제출되지만 서버가
+ * 그 콜백으로 302 하고, 브라우저는 form-action을 이 리다이렉트에도 적용하므로 'self'만 두면
+ * 승인해도 코드가 클라이언트에 닿지 않는다(Chrome).
+ */
+export function pageHeaders(headers = new Headers(), redirectUri?: string): Headers {
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.set("Cache-Control", "no-store");
   headers.set("X-Frame-Options", "DENY");
-  headers.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
+  headers.set(
+    "Content-Security-Policy",
+    `default-src 'none'; style-src 'unsafe-inline'; form-action ${formActionSources(redirectUri)}; frame-ancestors 'none'`,
+  );
   headers.set("Referrer-Policy", "no-referrer");
   return headers;
+}
+
+/** 콜백의 출처. URL이 만든 값이라 공백·`;`가 없어 정책을 깨지 못한다. 사용자 지정 스킴(cursor: 등)은 출처가 없어 스킴으로 허용한다. */
+export function formActionSources(redirectUri?: string): string {
+  if (!redirectUri || !URL.canParse(redirectUri)) return "'self'";
+  const url = new URL(redirectUri);
+  return `'self' ${url.origin === "null" ? url.protocol : url.origin}`;
 }
 
 const STYLE = `

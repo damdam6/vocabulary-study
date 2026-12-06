@@ -18,7 +18,9 @@ export async function handleAuthorize(request: Request, env: McpEnv, oauth: OAut
       // describeConsent를 먼저 — 클라이언트 조회가 실패하면 KV에 아무것도 남기지 않는다.
       const details = await oauth.describeConsent(authRequest);
       const consent = await oauth.beginConsent(authRequest);
-      return new Response(renderConsentPage(details, consent.handle), { headers: pageHeaders(consent.headers) });
+      return new Response(renderConsentPage(details, consent.handle), {
+        headers: pageHeaders(consent.headers, authRequest.redirectUri),
+      });
     }
     if (request.method === "POST") {
       return await submitConsent(request, env, oauth);
@@ -86,6 +88,7 @@ function oauthUserId(profileId: string): string {
 
 /** POST URL에 원래 인가 요청의 쿼리가 그대로 있으므로 다시 검증해 같은 화면을 그린다. */
 async function redisplay(request: Request, oauth: OAuthHelpers, handle: string, error: string, status: number): Promise<Response> {
-  const details = await oauth.describeConsent(await oauth.parseAuthRequest(request));
-  return new Response(renderConsentPage(details, handle, error), { status, headers: pageHeaders() });
+  const authRequest = await oauth.parseAuthRequest(request);
+  const details = await oauth.describeConsent(authRequest);
+  return new Response(renderConsentPage(details, handle, error), { status, headers: pageHeaders(undefined, authRequest.redirectUri) });
 }
