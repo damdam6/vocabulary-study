@@ -144,7 +144,7 @@ main push마다 workflow가 다음 순서를 지킨다.
 
 `OAUTH_KV`는 첫 수동 배포에서 자동 생성된 `voca-mcp-oauth-kv` namespace(ID `f99effd95a1b4b159c815d56b12c7876`)를 쓴다. Wrangler 자동 프로비저닝은 이후 배포에서도 Worker에 연결된 namespace를 재사용하지만 CI에서는 생성 ID를 저장소에 다시 기록하지 않는다. `mcp/wrangler.jsonc`에 기존 ID를 명시해 CI가 이 namespace를 사용한다는 점을 결정적으로 만들었다. namespace ID는 비밀이 아니다.
 
-`packageManager`, npm engine, workflow를 모두 10.9.2로 고정했고 `.npmrc`의 `engine-strict=true`가 npm 11에서 설치·lockfile 갱신을 거부한다. 의존성을 바꿀 때도 npm 10.9.2를 사용한다. 이를 강제로 우회해 npm 11 lockfile을 커밋하면 CI의 `npm clean-install`이 배포 전에 실패할 수 있다.
+CI의 npm은 10.9.2다(배포 workflow와 Workers Builds 모두). `packageManager`와 npm engine에도 10.9.2를 적었지만 강제하지는 않는다 — 로컬 npm 11에서도 설치는 되고 `EBADENGINE` 경고만 나온다. 의존성을 바꿀 때는 lock 파일을 npm 10.9.2로 만든다(`npx npm@10.9.2 install`). npm 11이 쓴 lock 파일은 npm 10의 `npm clean-install`에서 거부될 수 있는데(#223), PR마다 도는 Workers Builds 미리보기 빌드가 npm 10.9.2로 설치하므로 머지 전에 설치 단계 실패로 드러난다.
 
 ### 연결과 배포 후 확인
 
