@@ -27,7 +27,7 @@ const SHEET_UNAVAILABLE = "단어장 시트에 접근하지 못했습니다. 잠
 
 const zhWord = z.object({
   hanzi: z.string().describe("Chinese text, a word or a sentence (simplified characters as the user's list has them)."),
-  pinyin: z.string().describe("Pinyin with tone marks, e.g. \"jīngjì\". Tone numbers are rejected."),
+  pinyin: z.string().describe("Pinyin with a dictionary tone mark on every Han syllable, e.g. \"jīngjì\". Neutral tones and tone sandhi spellings are rejected."),
   meaning: z.string().describe("Meaning in Korean."),
 });
 
@@ -141,7 +141,7 @@ export function createVocaServer(voca: VocaInternalApi, props: AuthProps): McpSe
       if (!result) return toolError(SHEET_UNAVAILABLE);
       if (!result.ok) return toolError(result.error);
       const wordFields = zh
-        ? "hanzi (Chinese text), pinyin (tone marks required), meaning (Korean)"
+        ? "hanzi (Chinese text), pinyin (dictionary tone on every Han syllable), meaning (Korean)"
         : "term (headword), note (optional auxiliary notation), meaning (Korean)";
       const output = {
         profileName: result.profile.name,

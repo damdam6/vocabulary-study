@@ -101,8 +101,13 @@ def check_word_zh(i, word, seen_hanzi, errors):
     hanzi, pinyin = normalized["hanzi"], normalized["pinyin"]
     if hanzi and not any(is_hanzi(ch) for ch in hanzi):
         err("hanzi must contain at least one CJK character")
-    if pinyin and not any(ch in TONED_VOWELS for ch in pinyin.lower()):
-        err("pinyin must contain at least one tone mark")
+    tone_count = sum(ch in TONED_VOWELS for ch in pinyin.lower())
+    hanzi_count = sum(is_hanzi(ch) for ch in hanzi)
+    source_letters = set(re.findall(r"[a-z]+", unicodedata.normalize("NFKC", hanzi).lower()))
+    runs = re.findall(r"[a-zü" + TONED_VOWELS + r"]+", pinyin.lower())
+    if pinyin and (tone_count < max(1, hanzi_count) or any(
+            not any(ch in TONED_VOWELS for ch in run) and run not in source_letters for run in runs)):
+        err("pinyin requires a tone mark for every Han syllable; neutral tones are not allowed")
     if hanzi in seen_hanzi:
         err("duplicate hanzi within this batch (first at words[%d])" % seen_hanzi[hanzi])
     else:

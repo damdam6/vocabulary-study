@@ -356,7 +356,21 @@ describe("register_words — zh 병음 검토", () => {
       arguments: { tab: "HSK", words: [{ hanzi: "经济", pinyin: "jingji", meaning: "경제" }] },
     });
     expect(result.isError).toBe(true);
-    expect(textOf(result)).toContain("병음에는 성조 부호가 최소 1개 필요합니다");
+    expect(textOf(result)).toContain("경성은 허용되지 않습니다");
+    expect(registerCalls).toHaveLength(0);
+  });
+
+  it.each([
+    { hanzi: "妈妈", pinyin: "māma", meaning: "엄마" },
+    { hanzi: "不对", pinyin: "bú duì", meaning: "틀리다" },
+  ])("확인 플래그가 있어도 경성·변조를 저장하지 않는다: $pinyin", async (word) => {
+    const { voca, registerCalls } = fakeVoca({ HSK: [] });
+    const client = await connect(voca, ZH);
+    const result = await client.callTool({
+      name: "register_words",
+      arguments: { tab: "HSK", words: [word], acceptPinyinWarnings: true },
+    });
+    expect(result.isError).toBe(true);
     expect(registerCalls).toHaveLength(0);
   });
 

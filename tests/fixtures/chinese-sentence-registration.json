@@ -1,5 +1,5 @@
 {
-  "description": "#172 PRD §3 / #173 공유 fixture. words는 서버 운반자 필드, generic 킷 소비 시 hanzi→term, pinyin→note 매핑. accepted는 형식 검증이며 발음 보증이 아니다.",
+  "description": "공유 등록 fixture. accepted는 형식 검사 결과이며, runtimeAccepted가 있으면 사전 성조까지 검사하는 앱과 API에 적용한다.",
   "schemaVersion": 1,
   "cases": [
     {
@@ -137,6 +137,103 @@
       "note": "서버는 형식만 확인하며 발음 정확성을 보장하지 않는다."
     },
     {
+      "id": "dictionary-yi",
+      "contentType": "zh",
+      "words": [
+        {
+          "hanzi": "一个",
+          "pinyin": "yī gè",
+          "meaning": "한 개"
+        }
+      ],
+      "accepted": true,
+      "expectedWords": [
+        {
+          "hanzi": "一个",
+          "pinyin": "yī gè",
+          "meaning": "한 개"
+        }
+      ]
+    },
+    {
+      "id": "sandhi-yi",
+      "contentType": "zh",
+      "words": [
+        {
+          "hanzi": "一个",
+          "pinyin": "yí gè",
+          "meaning": "한 개"
+        }
+      ],
+      "accepted": true,
+      "expectedWords": [
+        {
+          "hanzi": "一个",
+          "pinyin": "yí gè",
+          "meaning": "한 개"
+        }
+      ],
+      "runtimeAccepted": false
+    },
+    {
+      "id": "dictionary-bu",
+      "contentType": "zh",
+      "words": [
+        {
+          "hanzi": "不对",
+          "pinyin": "bù duì",
+          "meaning": "틀리다"
+        }
+      ],
+      "accepted": true,
+      "expectedWords": [
+        {
+          "hanzi": "不对",
+          "pinyin": "bù duì",
+          "meaning": "틀리다"
+        }
+      ]
+    },
+    {
+      "id": "sandhi-bu",
+      "contentType": "zh",
+      "words": [
+        {
+          "hanzi": "不对",
+          "pinyin": "bú duì",
+          "meaning": "틀리다"
+        }
+      ],
+      "accepted": true,
+      "expectedWords": [
+        {
+          "hanzi": "不对",
+          "pinyin": "bú duì",
+          "meaning": "틀리다"
+        }
+      ],
+      "runtimeAccepted": false
+    },
+    {
+      "id": "full-tones",
+      "contentType": "zh",
+      "words": [
+        {
+          "hanzi": "妈妈",
+          "pinyin": "māmā",
+          "meaning": "엄마"
+        }
+      ],
+      "accepted": true,
+      "expectedWords": [
+        {
+          "hanzi": "妈妈",
+          "pinyin": "māmā",
+          "meaning": "엄마"
+        }
+      ]
+    },
+    {
       "id": "sandhi",
       "contentType": "zh",
       "words": [
@@ -154,7 +251,8 @@
           "meaning": "안녕"
         }
       ],
-      "note": "형식은 통과; 후속 UI 의미 검사는 비차단 경고 가능."
+      "note": "Python 킷의 형식은 통과하며, 등록 시 사전 성조 검사에서 차단한다.",
+      "runtimeAccepted": false
     },
     {
       "id": "semantic-mismatch",
@@ -186,14 +284,7 @@
           "meaning": "안녕"
         }
       ],
-      "accepted": true,
-      "expectedWords": [
-        {
-          "hanzi": "妈妈",
-          "pinyin": "mā ma",
-          "meaning": "안녕"
-        }
-      ]
+      "accepted": false
     },
     {
       "id": "uppercase",
@@ -258,7 +349,7 @@
       "words": [
         {
           "hanzi": "你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你",
-          "pinyin": "nǐ hǎo",
+          "pinyin": "nǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐ",
           "meaning": "안녕"
         }
       ],
@@ -266,7 +357,7 @@
       "expectedWords": [
         {
           "hanzi": "你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你",
-          "pinyin": "nǐ hǎo",
+          "pinyin": "nǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐnǐ",
           "meaning": "안녕"
         }
       ]
@@ -289,7 +380,7 @@
       "words": [
         {
           "hanzi": "你好",
-          "pinyin": "āaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "pinyin": "nǐ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   hǎo",
           "meaning": "안녕"
         }
       ],
@@ -297,7 +388,7 @@
       "expectedWords": [
         {
           "hanzi": "你好",
-          "pinyin": "āaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "pinyin": "nǐ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   hǎo",
           "meaning": "안녕"
         }
       ]
@@ -308,7 +399,7 @@
       "words": [
         {
           "hanzi": "你好",
-          "pinyin": "āaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "pinyin": "nǐ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    hǎo",
           "meaning": "안녕"
         }
       ],
@@ -320,7 +411,7 @@
       "words": [
         {
           "hanzi": "你好",
-          "pinyin": "āāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāā",
+          "pinyin": "nǐ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   hǎo",
           "meaning": "안녕"
         }
       ],
@@ -328,7 +419,7 @@
       "expectedWords": [
         {
           "hanzi": "你好",
-          "pinyin": "āāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāā",
+          "pinyin": "nǐ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   hǎo",
           "meaning": "안녕"
         }
       ]

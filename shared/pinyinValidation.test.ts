@@ -13,7 +13,7 @@ afterEach(() => { vi.mocked(provider.pinyin).mockReset(); vi.restoreAllMocks(); 
 describe("병음 보조 검토", () => {
   it.each([
     ["今天", "jīntiān"], ["我今天很忙。", "wǒ jīntiān hěn máng."],
-    ["今天", " JĪN　TIĀN "], ["西安", "xī’ān"], ["今天", "ji\u0304ntiān"],
+    ["今天", " JĪN　TIĀN "], ["西安", "xī’ān"], ["今天", "ji\u0304ntiān"], ["你很忙", "nǐ hěn máng"],
   ])("안전한 후보 일치: %s", (hanzi, claim) => expect(reviewPinyin(hanzi, claim)).toBe("match"));
 
   it("명백한 문자별 후보 불일치는 검토 대상으로 반환한다", () => {
@@ -22,7 +22,7 @@ describe("병음 보조 검토", () => {
 
   it.each([
     ["行", "háng"], ["行", "xíng"], ["经济", "jīngjì"],
-    ["你好", "ní hǎo"], ["你很忙", "nǐ hěn máng"], ["你很忙", "ní hěn máng"], ["一个", "yí ge"], ["不对", "bú duì"],
+    ["你好", "nǐ hǎo"], ["一个", "yī gè"], ["不对", "bù duì"],
     ["我有2本书。", "wǒ yǒu liǎng běn shū."], ["我用AI学习。", "wǒ yòng AI xuéxí."],
     ["我用ＡＩ学习。", "wǒ yòng AI xuéxí."], ["鿿", "nǐ"], ["", ""],
   ])("문맥/변조/혼합/미등록 후보를 확인 완료로 보이지 않는다: %s", (hanzi, claim) => {
@@ -45,8 +45,17 @@ describe("병음 보조 검토", () => {
     expect(lookup).toHaveBeenCalledTimes(1);
   });
 
-  it("경성 후보는 성조가 있는 다른 음절과 함께 비교할 수 있다", () => {
+  it.each([
+    ["你好", "ní hǎo"], ["你很忙", "ní hěn máng"], ["一个", "yí ge"],
+    ["一个", "yí gè"], ["不对", "bú duì"], ["妈妈", "māma"],
+    ["我用AI说你好。", "wǒ yòng AI shuō ní hǎo."],
+    ["我有2本书。", "wǒ yóu liǎng běn shū."],
+  ])("경성과 변조 표기를 발견한다: %s / %s", (hanzi, claim) => {
+    expect(reviewPinyin(hanzi, claim)).toBe("invalid_tone");
+  });
+
+  it("사전 후보에 있는 경성도 허용하지 않는다", () => {
     lookup.mockImplementation((char) => char === "你" ? ["nǐ"] : ["ma"]);
-    expect(reviewPinyin("你吗", "nǐ ma")).toBe("match");
+    expect(reviewPinyin("你吗", "nǐ ma")).toBe("invalid_tone");
   });
 });

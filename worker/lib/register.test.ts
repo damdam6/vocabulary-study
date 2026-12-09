@@ -5,14 +5,14 @@ import type { RegisterWord } from "./register.ts";
 import type { ContentType } from "./profiles.ts";
 
 const fixtures = JSON.parse(fixturesSource) as {
-  cases: { id: string; contentType: ContentType; words: unknown[]; accepted: boolean; expectedWords?: RegisterWord[] }[];
+  cases: { id: string; contentType: ContentType; words: unknown[]; accepted: boolean; runtimeAccepted?: boolean; expectedWords?: RegisterWord[] }[];
   partitions: { id: string; contentType: ContentType; existing: string[]; words: RegisterWord[]; skipped: string[] }[];
 };
 
 describe("공유 등록 fixture", () => {
   it.each(fixtures.cases)("$id", (c) => {
     const result = parseRegisterWords(c.words, c.contentType);
-    if (c.accepted) expect(result).toEqual(c.expectedWords);
+    if (c.runtimeAccepted ?? c.accepted) expect(result).toEqual(c.expectedWords);
     else expect(result).toBeNull();
   });
   it.each(fixtures.partitions)("중복 비교 $id", (c) => {

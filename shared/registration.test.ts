@@ -24,11 +24,11 @@ describe("zh 공통 등록 형식", () => {
   it.each(Array.from(punctuation))("원문과 병음에 %s 허용", (ch) => {
     expect(validateZhRegistrationWord({ ...word, hanzi: `你${ch}好`, pinyin: `nǐ${ch}hǎo` }).ok).toBe(true);
   });
-  it.each(["一", "鿿", "我用AZaz09ＡＺａｚ０９学习。"])("원문 범위 %s 허용", (hanzi) => {
-    expect(validateZhRegistrationWord({ ...word, hanzi }).ok).toBe(true);
+  it.each([["一", "yī"], ["鿿", "nǐ"], ["我用AZaz09ＡＺａｚ０９学习。", "wǒ yòng AZaz líng jiǔ AZaz líng jiǔ xuéxí"]])("원문 범위 %s 허용", (hanzi, pinyin) => {
+    expect(validateZhRegistrationWord({ ...word, hanzi, pinyin }).ok).toBe(true);
   });
   it("ASCII 알파벳 전체와 대문자 병음을 허용한다", () => {
-    expect(validateZhRegistrationWord({ ...word, pinyin: "NǏ abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ Ü" }).ok).toBe(true);
+    expect(validateZhRegistrationWord({ ...word, hanzi: "你abcdefghijklmnopqrstuvwxyz", pinyin: "NǏ ABCDEFGHIJKLMNOPQRSTUVWXYZ" }).ok).toBe(true);
   });
   it("모든 C0/C1 제어문자는 양끝과 내부에서도 차단한다", () => {
     const controls = Array.from({ length: 160 }, (_, i) => i).filter((n) => n < 32 || n >= 127);

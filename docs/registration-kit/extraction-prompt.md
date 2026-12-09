@@ -49,9 +49,12 @@ vocabulary sheet and must never pretend otherwise.
   without adding a newline to a field or losing sentence content.
 - **pinyin**: supply the full sentence pronunciation with tone marks, never
   tone numbers (`jīngjì`, not `jing1ji4`). Use `ü` instead of keyboard `v`.
-  Select polyphonic readings and contextual tones carefully. Normalize NFC,
-  trim edges, and stay within 1,000 Unicode code points. At least one tone
-  mark is required; neutral syllables may appear with toned syllables.
+  Select the dictionary reading that fits each word. Mark the original tone
+  of every Han syllable. Use `yī gè`, `bù duì`, and `nǐ hǎo` even when
+  speech changes the tones. Neutral tones are not allowed in this study set.
+  Use a dictionary-supported full tone when appropriate, such as `māma` →
+  `māmā`. If a syllable has no suitable full-tone reading, flag the item for
+  review. Normalize NFC, trim edges, and stay within 1,000 Unicode code points.
   Spaces, apostrophes, and the punctuation list above are allowed; digits,
   tabs, newlines and controls are invalid. Spell out the reading of source
   numbers: `2本` → `liǎng běn`. Keep ASCII abbreviations such as `AI` when
@@ -100,10 +103,8 @@ against your candidate JSON using the code-execution tool:
 1. Write the candidate JSON to a file and run
    `python schema_check.py <file>`.
 2. `PASS` → output the JSON code block as your answer. PASS validates format
-   only: neither this checker nor the registration server guarantees correct
-   pronunciation. The app may show a non-blocking pinyin review warning for
-   mismatches, polyphonic readings, contextual tones, or mixed text. Format
-   errors remain blocking. Review warnings can be edited or submitted as-is.
+   only. The app also blocks detected departures from dictionary tones and
+   may show a review warning if it cannot verify the reading in context.
 3. `FAIL` → fix the reported rows and run the check again.
 4. Still failing after a retry → do not loop further. Show the remaining
    validator errors together with your best-effort JSON and ask the user to

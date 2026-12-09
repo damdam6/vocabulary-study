@@ -8,13 +8,14 @@
 import type { ContentType } from "./profiles.ts";
 
 import { MAX_REGISTER_WORDS, normalizeRegistrationText, validateZhRegistrationWord } from "../../shared/registration.ts";
+import { reviewPinyin } from "../../shared/pinyinValidation.ts";
 import type { RegistrationWord } from "../../shared/registration.ts";
 
 export { MAX_REGISTER_WORDS } from "../../shared/registration.ts";
 export type RegisterWord = RegistrationWord;
 
 /** zh: #172 PRD §3 공통 형식 검사. generic: 기존 trim·필수 필드 계약 유지.
- * 배열/null 반환과 240건 제한은 기존 API와 같다. 병음 의미 일치는 검사하지 않는다. */
+ * 배열/null 반환과 240건 제한은 기존 API와 같다. 사전 성조와 어긋난 병음은 차단한다. */
 export function parseRegisterWords(raw: unknown, contentType: ContentType = "zh"): RegisterWord[] | null {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_REGISTER_WORDS) {
     return null;
@@ -32,7 +33,7 @@ export function parseRegisterWords(raw: unknown, contentType: ContentType = "zh"
     let word: RegisterWord;
     if (contentType === "zh") {
       const result = validateZhRegistrationWord(item);
-      if (!result.ok) return null;
+      if (!result.ok || reviewPinyin(result.word.hanzi, result.word.pinyin) === "invalid_tone") return null;
       word = result.word;
     } else {
       word = { hanzi: hanzi.trim(), pinyin: pinyin.trim(), meaning: meaning.trim() };

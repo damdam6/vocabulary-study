@@ -348,13 +348,14 @@ describe("POST /api/words/register — 탭 0개 부트스트랩", () => {
 
 describe("POST /api/words/register — 문장 계약", () => {
   const fixtures = JSON.parse(fixturesSource) as {
-    cases: { id: string; contentType: string; words: unknown[]; accepted: boolean; expectedWords?: unknown[] }[];
+    cases: { id: string; contentType: string; words: unknown[]; accepted: boolean; runtimeAccepted?: boolean; expectedWords?: unknown[] }[];
   };
   it.each(fixtures.cases.filter((c) => c.contentType === "zh"))("공유 fixture $id", async (c) => {
     const { putCalls } = stubSheetsFetch({ titles: ["문장"], rows: { 문장: [HEADER] } });
     const res = await worker.fetch(registerRequest({ tab: "문장", words: c.words }), env);
-    expect(res.status).toBe(c.accepted ? 200 : 400);
-    if (c.accepted) {
+    const accepted = c.runtimeAccepted ?? c.accepted;
+    expect(res.status).toBe(accepted ? 200 : 400);
+    if (accepted) {
       expect(await res.json()).toMatchObject({ added: c.expectedWords, skipped: [] });
       expect(putCalls).toHaveLength(1);
       expect(putCalls[0].values).toEqual(c.expectedWords?.map((w) => {
@@ -405,7 +406,7 @@ describe("POST /api/words/register — 문장 계약", () => {
   it("240개 문장 배치는 통과하고 241개는 쓰기 전에 차단한다", async () => {
     for (const count of [240, 241]) {
       const { putCalls } = stubSheetsFetch({ titles: ["문장"], rows: { 문장: [HEADER] } });
-      const words = Array.from({ length: count }, (_, n) => ({ hanzi: `第${n}句。`, pinyin: "jù", meaning: "문장" }));
+      const words = Array.from({ length: count }, (_, n) => ({ hanzi: `第${n}句。`, pinyin: "dì jù", meaning: "문장" }));
       const res = await worker.fetch(registerRequest({ tab: "문장", words }), env);
       expect(res.status).toBe(count === 240 ? 200 : 400);
       expect(putCalls).toHaveLength(count === 240 ? 1 : 0);

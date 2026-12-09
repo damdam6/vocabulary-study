@@ -370,7 +370,7 @@ describe("validateNewTabName", () => {
 });
 
 const fixtures = JSON.parse(fixturesSource) as {
-  cases: { id: string; contentType: "zh" | "generic"; words: Record<string, unknown>[]; accepted: boolean; expectedWords?: unknown[] }[];
+  cases: { id: string; contentType: "zh" | "generic"; words: Record<string, unknown>[]; accepted: boolean; runtimeAccepted?: boolean; expectedWords?: unknown[] }[];
   partitions: { id: string; contentType: "zh" | "generic"; words: { hanzi: string; pinyin: string; meaning: string }[]; existing: string[]; skipped: string[] }[];
 };
 describe("#173 공통 fixture parity", () => {
@@ -378,8 +378,9 @@ describe("#173 공통 fixture parity", () => {
     const words = fixture.contentType === "generic" ? fixture.words.map((w: Record<string, unknown>) =>
       Object.fromEntries(Object.entries(w).map(([k, v]) => [({ hanzi: "term", pinyin: "note" } as Record<string, string>)[k] ?? k, v]))) : fixture.words;
     const result = validateRegistrationInput(batch(words, 1, fixture.contentType), EMPTY, fixture.contentType);
-    expect(result.ok && result.rows.every((r) => r.status !== "blocked")).toBe(fixture.accepted);
-    if (result.ok && fixture.accepted) {
+    const accepted = fixture.runtimeAccepted ?? fixture.accepted;
+    expect(result.ok && result.rows.every((r) => r.status !== "blocked")).toBe(accepted);
+    if (result.ok && accepted) {
       expect(result.rows.map(({ hanzi, pinyin, meaning }) => ({ hanzi, pinyin, meaning }))).toEqual(fixture.expectedWords);
     }
   });

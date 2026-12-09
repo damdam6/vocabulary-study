@@ -1,51 +1,69 @@
-/** #174 형식 검사 뒤 사용하는 보조 검토. 후보 일치는 문맥상 발음 보증이 아니다. */
+/** 문자별 사전 성조를 등록 병음과 비교한다. 다음자의 문맥상 음가는 별도로 검토한다. */
 import { pinyin } from "pinyin-pro";
-import { MAX_HANZI_CODE_POINTS, MAX_PINYIN_CODE_POINTS, REGISTRATION_PUNCTUATION } from "./registration.ts";
+import { MAX_HANZI_CODE_POINTS, MAX_PINYIN_CODE_POINTS, REGISTRATION_PUNCTUATION, TONED_VOWELS } from "./registration.ts";
 
-export type PinyinReview = "match" | "mismatch" | "unverified";
+export type PinyinReview = "match" | "mismatch" | "unverified" | "invalid_tone";
 export const PINYIN_REVIEW_WARNING = "병음을 자동 확인하지 못했어요. 원문과 함께 확인하세요.";
+export const PINYIN_TONE_ERROR = "병음은 모든 한자 음절에 경성이나 변조 없이 사전 성조를 표기해야 합니다.";
 export const MAX_PINYIN_TRANSITIONS = 20_000;
+
 const separators = new Set(` \u3000${REGISTRATION_PUNCTUATION}`);
-const syllable = /^[a-züāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]+$/u;
+const syllable = new RegExp(`^[a-zü${TONED_VOWELS}]+$`, "u");
+const toneMark = new RegExp(`[${TONED_VOWELS}]`, "u");
+const hanzi = /^[一-鿿]$/u;
+const digit = /^[0-9]$/u;
+const digitReadings = ["líng", "yī", "èr liǎng", "sān", "sì", "wǔ", "liù", "qī", "bā", "jiǔ"];
 
-/** 원문/병음 부호는 비교용 복사본에서만 제거한다. 숫자/약어는 추측하지 않는다. */
-export function reviewPinyin(hanzi: string, claimedPinyin: string): PinyinReview {
-  const source = Array.from(hanzi.normalize("NFC"));
-  const claim = Array.from(claimedPinyin.normalize("NFC").toLowerCase());
-  if (source.length > MAX_HANZI_CODE_POINTS || claim.length > MAX_PINYIN_CODE_POINTS) return "unverified";
-  const chars = source.filter((c) => !separators.has(c));
-  const normalized = claim.filter((c) => !separators.has(c)).join("");
-  if (!chars.length || !normalized || chars.some((c) => !/^[一-鿿]$/u.test(c))) return "unverified";
+function withoutTone(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300\u0301\u0304\u030c]/gu, "").normalize("NFC");
+}
 
-  const cache = new Map<string, string[]>();
-  let ambiguous = chars.some((c) => c === "一" || c === "不");
+export function reviewPinyin(sourceText: string, claimedPinyin: string): PinyinReview {
+  const source = sourceText.normalize("NFC");
+  const claim = claimedPinyin.normalize("NFC").toLowerCase();
+  if (Array.from(source).length > MAX_HANZI_CODE_POINTS || Array.from(claim).length > MAX_PINYIN_CODE_POINTS) return "unverified";
+  const parts = source.normalize("NFKC").match(/[a-zA-Z]+|[0-9]|[一-鿿]/gu) ?? [];
+  const normalized = Array.from(claim).filter((c) => !separators.has(c)).join("");
+  if (!parts.some((part) => hanzi.test(part)) || !normalized) return "unverified";
+  const plainClaim = withoutTone(normalized);
+  if (plainClaim.length !== normalized.length) return "unverified";
+
+  const cache = new Map<string, { marked: string; plain: string; hasTone: boolean }[]>();
+  let ambiguous = false;
   let transitions = 0;
-  let previousThirdTone = false;
-  // 문자 index마다 도달 가능한 병음 offset만 보관한다. 동일 상태는 한 번만 탐색한다.
-  let offsets = new Set([0]);
-  for (const char of chars) {
-    let candidates = cache.get(char);
+  // 병음 철자가 일치하는 위치별로 사전 성조까지 일치하는 경로가 있는지 기록한다.
+  let offsets = new Map([[0, true]]);
+  for (const part of parts) {
+    const isHanzi = hanzi.test(part);
+    let candidates = cache.get(part);
     if (!candidates) {
-      const result = pinyin(char, { multiple: true, type: "array", toneType: "symbol" });
-      candidates = [...new Set((Array.isArray(result) ? result : [result]).map((c) => c.normalize("NFC").toLowerCase()))];
-      if (!candidates.length || candidates.some((c) => !syllable.test(c))) return "unverified";
-      cache.set(char, candidates);
+      let readings: string[];
+      if (isHanzi) {
+        readings = pinyin(part, { multiple: true, type: "array", toneType: "symbol" });
+        if (!readings.length || readings.some((candidate) => !syllable.test(candidate))) return "unverified";
+      } else {
+        readings = digit.test(part) ? digitReadings[Number(part)].split(" ") : [part.toLowerCase()];
+      }
+      candidates = readings.map((marked) => ({ marked, plain: withoutTone(marked), hasTone: toneMark.test(marked) }));
+      cache.set(part, candidates);
     }
-    if (candidates.length > 1) ambiguous = true;
-    // 3성 연속은 사전형과 실제 변조형 어느 쪽도 문맥 없이 확정하지 않는다.
-    const thirdTone = candidates.some((candidate) => /[ǎěǐǒǔǚ]/u.test(candidate));
-    if (previousThirdTone && thirdTone) ambiguous = true;
-    previousThirdTone = thirdTone;
-    const next = new Set<number>();
-    for (const offset of offsets) {
-      for (const candidate of candidates) {
+    if (!isHanzi || candidates.length > 1) ambiguous = true;
+
+    const next = new Map<number, boolean>();
+    for (const [offset, tonesMatch] of offsets) {
+      for (const { marked, plain, hasTone } of candidates) {
         if (++transitions > MAX_PINYIN_TRANSITIONS) return "unverified";
-        if (normalized.startsWith(candidate, offset)) next.add(offset + candidate.length);
+        if (!plainClaim.startsWith(plain, offset)) continue;
+        const end = offset + plain.length;
+        const exact = tonesMatch && (!isHanzi || hasTone) && normalized.slice(offset, end) === marked;
+        next.set(end, exact || next.get(end) === true);
       }
     }
     offsets = next;
-    // 계속 문자를 확인해 뒤쪽 다음자의 불확실성도 반영한다.
   }
+
+  const exact = offsets.get(normalized.length);
+  if (exact === false) return "invalid_tone";
   if (ambiguous) return "unverified";
-  return offsets.has(normalized.length) ? "match" : "mismatch";
+  return exact ? "match" : "mismatch";
 }

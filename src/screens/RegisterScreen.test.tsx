@@ -357,7 +357,7 @@ describe("RegisterScreen 오류 행 직접 수정 (#127)", () => {
     fire(() => fixButton()!.click());
     // 모달에는 blocked 행만 — 행 하나 × 세 입력.
     expect(modalInputs()).toHaveLength(3);
-    expect(modal()?.textContent).toContain("병음에는 성조 부호가 최소 1개 필요합니다");
+    expect(modal()?.textContent).toContain("경성은 허용되지 않습니다");
 
     fire(() => setNativeValue(modalInputs()[1], "jīngjì"));
     fire(() => modalSave().click());
@@ -597,7 +597,7 @@ describe("RegisterScreen 문장·병음 검토", () => {
 
   it("경고 수정→정상 전환과 취소·직접수정 태그·제출값을 검증한다", async () => {
     registerWordsMock.mockResolvedValue({ tab: "HSK6", added: [], skipped: [] });
-    const api = await preview([{ ...sentence, pinyin: "nǐ hǎo" }]);
+    const api = await preview([{ ...sentence, pinyin: "wǒ jīntiān hěn hǎo." }]);
     openReview(api);
     fire(() => setNativeValue(api.modalInputs()[1], sentence.pinyin));
     fire(() => api.modalCancel().click());
@@ -613,14 +613,14 @@ describe("RegisterScreen 문장·병음 검토", () => {
   });
 
   it.each(["\t", "\n"])("경고 수정값에 %j이 남으면 차단하고 다시 고치면 재검토한다", async (control) => {
-    const api = await preview([{ ...sentence, pinyin: "nǐ hǎo" }]);
+    const api = await preview([{ ...sentence, pinyin: "wǒ jīntiān hěn hǎo." }]);
     openReview(api);
     fire(() => setNativeValue(api.modalInputs()[1], sentence.pinyin + control));
     fire(() => api.modalSave().click());
     expect(api.statusCells()).toEqual([["오류", "직접수정"]]);
     expect(api.submitButton()!.disabled).toBe(true);
     fire(() => api.fixButton()!.click());
-    fire(() => setNativeValue(api.modalInputs()[1], "nǐ hǎo"));
+    fire(() => setNativeValue(api.modalInputs()[1], "wǒ jīntiān hěn hǎo."));
     fire(() => api.modalSave().click());
     expect(api.statusCells()).toEqual([["경고"]]); // 원본으로 되돌렸으므로 직접수정 해제
     expect(api.submitButton()!.disabled).toBe(false);
@@ -646,6 +646,7 @@ describe("RegisterScreen 문장·병음 검토", () => {
     const api = await preview([warning, sentence]);
     openReview(api);
     fire(() => setNativeValue(api.modalInputs()[0], sentence.hanzi));
+    fire(() => setNativeValue(api.modalInputs()[1], sentence.pinyin));
     fire(() => api.modalSave().click());
     expect(api.statusCells()).toEqual([["오류", "직접수정"], ["오류"]]);
     expect(api.submitButton()!.disabled).toBe(true);
@@ -654,7 +655,7 @@ describe("RegisterScreen 문장·병음 검토", () => {
 
   it("쉼표 연결 결과가 같은 서로 다른 중복 집합도 재확인한다", async () => {
     fetchWordsMock.mockResolvedValue({ ...wordsResponse, words: ["你", "我,天", "你,我", "天"].map((h) => existing(h)) });
-    const word = (hanzi: string) => ({ hanzi, pinyin: "nǐ", meaning: "뜻" });
+    const word = (hanzi: string) => ({ hanzi, pinyin: hanzi.replace(/你/g, "nǐ").replace(/我/g, "wǒ").replace(/天/g, "tiān"), meaning: "뜻" });
     const api = await preview([word("你"), word("我,天")]);
     acknowledge(api);
     expect(api.submitButton()!.disabled).toBe(false);
@@ -666,7 +667,7 @@ describe("RegisterScreen 문장·병음 검토", () => {
   });
 
   it("경고 편집 후 JSON 재확인은 오버레이를 버린다", async () => {
-    const original = { ...sentence, pinyin: "nǐ hǎo" };
+    const original = { ...sentence, pinyin: "wǒ jīntiān hěn hǎo." };
     const api = await preview([original]);
     openReview(api);
     fire(() => setNativeValue(api.modalInputs()[1], sentence.pinyin));

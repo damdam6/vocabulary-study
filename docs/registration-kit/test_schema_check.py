@@ -39,7 +39,7 @@ class SchemaCheckTests(unittest.TestCase):
         self.assertEqual(checker.REGISTRATION_PUNCTUATION, punctuation)
         for ch in punctuation:
             self.assertFalse(checker.validate(payload([{**WORD, "hanzi": "今" + ch + "天", "pinyin": "jīn" + ch + "tiān"}])))
-        self.assertFalse(checker.validate(payload([{**WORD, "pinyin": "NǏ abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ Ü"}])))
+        self.assertFalse(checker.validate(payload([{**WORD, "hanzi": "你abcdefghijklmnopqrstuvwxyz", "pinyin": "NǏ ABCDEFGHIJKLMNOPQRSTUVWXYZ"}])))
 
     def test_controls_at_edges_and_inside(self):
         controls = [chr(n) for n in range(160) if n < 32 or n >= 127]

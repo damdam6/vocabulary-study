@@ -22,11 +22,12 @@ export type ZhRegistrationResult =
   | { ok: true; word: RegistrationWord }
   | { ok: false; issues: RegistrationIssue[] };
 
-const HANZI = /[\u4e00-\u9fff]/u;
+const HANZI = /[\u4e00-\u9fff]/gu;
 const HANZI_CHARACTER = /^[\u4e00-\u9fffA-Za-z0-9Ａ-Ｚａ-ｚ０-９]$/u;
-const TONED_VOWELS = "āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ";
+export const TONED_VOWELS = "āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ";
 const PINYIN_CHARACTERS = new Set(`abcdefghijklmnopqrstuvwxyzü${TONED_VOWELS}`);
-const TONE_MARK = new RegExp(`[${TONED_VOWELS}]`, "u");
+const TONE_MARK = new RegExp(`[${TONED_VOWELS}]`, "gu");
+const PINYIN_RUN = new RegExp(`[a-zü${TONED_VOWELS}]+`, "gu");
 const SEPARATORS = new Set(` \u3000${REGISTRATION_PUNCTUATION}`);
 
 /** 신규 저장 값과 zh 중복 비교용 키. 기존 행/학습 기록의 원문 키를 대체하지 않는다. */
@@ -63,12 +64,15 @@ export function validateZhRegistrationWord(raw: unknown): ZhRegistrationResult {
     }
     const max = field === "hanzi" ? MAX_HANZI_CODE_POINTS : MAX_PINYIN_CODE_POINTS;
     if (codePointLength(word[field]) > max) issues.push({ field, code: "too_long" });
-    if (word[field] && field === "hanzi" && !HANZI.test(word.hanzi)) {
-      issues.push({ field, code: "missing_hanzi" });
-    }
-    if (word[field] && field === "pinyin" && !TONE_MARK.test(word.pinyin.toLowerCase())) {
-      issues.push({ field, code: "missing_tone" });
-    }
+  }
+  const hanziCount = word.hanzi.match(HANZI)?.length ?? 0;
+  if (word.hanzi && !hanziCount) issues.push({ field: "hanzi", code: "missing_hanzi" });
+  const toneCount = word.pinyin.toLowerCase().match(TONE_MARK)?.length ?? 0;
+  const sourceLetters = new Set(word.hanzi.normalize("NFKC").toLowerCase().match(/[a-z]+/gu));
+  const toneLessRuns = (word.pinyin.toLowerCase().match(PINYIN_RUN) ?? [])
+    .filter((run) => !run.match(TONE_MARK));
+  if (word.pinyin && (toneCount < Math.max(1, hanziCount) || toneLessRuns.some((run) => !sourceLetters.has(run)))) {
+    issues.push({ field: "pinyin", code: "missing_tone" });
   }
   return issues.length ? { ok: false, issues } : { ok: true, word };
 }
